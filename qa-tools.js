@@ -692,6 +692,355 @@
     };
   }
 
+  // ---------- 6. Manuscript & Markdown Pre-Press QA ----------
+  const TW_GLOSSARY = [
+    ["軟件", "軟體"], ["硬件", "硬體"], ["內存", "記憶體"], ["顯存", "顯示記憶體"],
+    ["信息", "資訊"], ["默認", "預設"], ["代碼", "程式碼"], ["源碼", "原始碼"],
+    ["函數", "函式"], ["數據庫", "資料庫"], ["服務器", "伺服器"], ["對象", "物件"],
+    ["變量", "變數"], ["常量", "常數"], ["循環", "迴圈"], ["調用", "呼叫"],
+    ["線程", "執行緒"], ["算法", "演算法"], ["數組", "陣列"], ["接口", "介面"],
+    ["網絡", "網路"], ["硬盤", "硬碟"], ["鼠標", "滑鼠"], ["光標", "游標"],
+    ["打印", "列印"], ["視頻", "影片"], ["音頻", "音訊"], ["文件夾", "資料夾"],
+    ["緩存", "快取"], ["空指針", "空指標"], ["回調", "回呼"], ["編程", "程式設計"],
+    ["交互", "互動"],
+  ];
+
+  const CONSISTENCY_PAIRS = [
+    ["使用者", "用戶"],
+    ["檔案", "文件"],
+    ["專案", "項目"],
+    ["範例", "示例"],
+    ["例外", "異常"],
+    ["套件", "函式庫"],
+  ];
+
+  const CANONICAL_TECH_CASING = {
+    github: "GitHub", javascript: "JavaScript", typescript: "TypeScript",
+    python: "Python", postgresql: "PostgreSQL", mysql: "MySQL",
+    mongodb: "MongoDB", fastapi: "FastAPI", pytorch: "PyTorch",
+    tensorflow: "TensorFlow", docker: "Docker", kubernetes: "Kubernetes",
+    cloudflare: "Cloudflare", json: "JSON", yaml: "YAML",
+    html: "HTML", css: "CSS", http: "HTTP", https: "HTTPS",
+    sql: "SQL", api: "API",
+  };
+
+  const SIMPLIFIED_ONLY_CHARS = new Set(
+    "软数网发为这们来时进运动电脑语译码错误图页节库务据变环调线组盘标频夹异缓针实显录写读输链验证测试设闭开关问题处单双选项应该经过还没对与给从让将并获创删复执结构类别参总计统检报导载传权限隐私备份档"
+      .split("")
+      .filter((ch) => !"件表例示行查制份私限".includes(ch))
+  );
+
+  function normEntityKey(kind, num) {
+    const map = { Figure: "圖", Table: "表", Listing: "程式" };
+    return `${map[kind] || kind} ${String(num).replace(/\./g, "-")}`;
+  }
+
+  function auditManuscript(rawText) {
+    const text = String(rawText ?? "").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").trim();
+    const findings = [];
+    if (!text) {
+      return {
+        charCount: 0,
+        errorCount: 0,
+        warningCount: 0,
+        xrefCount: 0,
+        codeBlockCount: 0,
+        findings,
+        defectsCsv: "",
+      };
+    }
+
+    const lines = text.split("\n");
+    const blocks = [];
+    let inFence = false;
+    let fenceLang = "";
+    let fenceStart = 0;
+    let codeBuf = [];
+
+    lines.forEach((line, idx) => {
+      const lineNo = idx + 1;
+      const fenceMatch = line.match(/^\s*```([A-Za-z0-9_+-]*)\s*$/);
+      if (fenceMatch) {
+        if (!inFence) {
+          inFence = true;
+          fenceLang = (fenceMatch[1] || "").toLowerCase();
+          fenceStart = lineNo;
+          codeBuf = [];
+        } else {
+          blocks.push({ kind: "code", lang: fenceLang, location: `L${fenceStart}-L${lineNo}`, text: codeBuf.join("\n") });
+          inFence = false;
+          fenceLang = "";
+          codeBuf = [];
+        }
+        return;
+      }
+      if (inFence) {
+        codeBuf.push(line);
+      } else if (line.trim()) {
+        const isCaption = /^\s*(?:!\[[^\]]*\]|(?:\*\*|__)?(?:圖|表|程式|範例|Figure|Table|Listing)\s*\d+(?:[-.]\d+)*\b)/.test(line);
+        blocks.push({ kind: isCaption ? "caption" : "prose", location: `L${lineNo}`, text: line });
+      }
+    });
+
+    if (inFence) {
+      findings.push({
+        type: "err",
+        severity: "HIGH",
+        category: "檔案結構",
+        rule: "UNCLOSED_CODE_FENCE",
+        location: `L${fenceStart}`,
+        excerpt: `\`\`\`${fenceLang}`,
+        msg: `L${fenceStart}: Markdown 程式碼區塊 ( \`\`\` ) 未正確閉合，會導致後續整章排版錯亂。`,
+      });
+    }
+
+    const captionsSeen = new Map();
+    const refsSeen = [];
+    const pairLocations = new Map();
+    let codeBlockCount = 0;
+
+    blocks.forEach((blk) => {
+      if (/\uFFFD/.test(blk.text)) {
+        findings.push({
+          type: "err", severity: "HIGH", category: "編碼異常", rule: "MOJIBAKE_REPLACEMENT_CHAR",
+          location: blk.location, excerpt: blk.text.slice(0, 40),
+          msg: `${blk.location}: 偵測到亂碼替代字元 (U+FFFD)，請回查原始稿件編碼。`,
+        });
+      }
+      if (/[\uE000-\uF8FF]/.test(blk.text)) {
+        findings.push({
+          type: "warn", severity: "MEDIUM", category: "編碼異常", rule: "PUA_PRIVATE_GLYPH",
+          location: blk.location, excerpt: blk.text.slice(0, 40),
+          msg: `${blk.location}: 偵測到造字區 (PUA) 字元，PDF 轉檔或換字型時極易變豆腐字。`,
+        });
+      }
+      const phMatch = blk.text.match(/(?:\b(?:TODO|FIXME|TBD|XXX)\b|待補|待確認|（補圖）|\[補圖\]|圖\s*[Xx?]-[Xx?]|表\s*[Xx?]-[Xx?]|Lorem\s+ipsum)/i);
+      if (phMatch) {
+        findings.push({
+          type: "err", severity: "HIGH", category: "未完成標記", rule: "PLACEHOLDER_LEFTOVER",
+          location: blk.location, excerpt: phMatch[0],
+          msg: `${blk.location}: 稿件殘留未完成標記「${phMatch[0]}」，發排前必須補齊或刪除。`,
+        });
+      }
+
+      if (blk.kind === "code") {
+        codeBlockCount++;
+        if (/[“”‘’]/.test(blk.text)) {
+          findings.push({
+            type: "warn", severity: "MEDIUM", category: "程式碼品檢", rule: "CODE_SMART_QUOTES",
+            location: blk.location, excerpt: blk.text.slice(0, 40),
+            msg: `${blk.location}: 程式碼內出現彎引號（“”‘’），作為語法分隔符時須改為直引號。`,
+          });
+        }
+        const cLines = blk.text.split("\n");
+        let hasTab = false;
+        let hasSpace = false;
+        cLines.forEach((cl, ci) => {
+          if (/^\t/.test(cl)) hasTab = true;
+          if (/^  /.test(cl)) hasSpace = true;
+          const codePart = cl.split("#")[0].split("//")[0].replace(/(["'])(?:\\.|(?!\1).)*\1/g, "");
+          const fw = codePart.match(/[；，（）＝：！]/);
+          if (fw) {
+            findings.push({
+              type: "err", severity: "HIGH", category: "程式碼品檢", rule: "CODE_FULLWIDTH_PUNCT",
+              location: `${blk.location} (code L${ci + 1})`, excerpt: cl.trim().slice(0, 50),
+              msg: `${blk.location} (code L${ci + 1}): 程式碼語法區出現全形符號「${fw[0]}」。`,
+            });
+          }
+          if (cl.length > 78) {
+            findings.push({
+              type: "warn", severity: "LOW", category: "版面斷行", rule: "CODE_LINE_OVERFLOW",
+              location: `${blk.location} (code L${ci + 1})`, excerpt: cl.trim().slice(0, 50),
+              msg: `${blk.location} (code L${ci + 1}): 單行 ${cl.length} 字元超過印前建議寬度 78 字元，書本排版易折行。`,
+            });
+          }
+        });
+        if (hasTab && hasSpace) {
+          findings.push({
+            type: "warn", severity: "MEDIUM", category: "程式碼品檢", rule: "CODE_MIXED_INDENT",
+            location: blk.location, excerpt: "Tab + 空白混用",
+            msg: `${blk.location}: 程式碼區塊混用 Tab 與空白縮排，建議全書統一空白縮排。`,
+          });
+        }
+        if (blk.lang === "json") {
+          try {
+            JSON.parse(blk.text);
+          } catch (e) {
+            findings.push({
+              type: "err", severity: "HIGH", category: "程式碼品檢", rule: "CODE_JSON_SYNTAX_ERROR",
+              location: blk.location, excerpt: blk.text.split("\n")[0].slice(0, 50),
+              msg: `${blk.location}: JSON 語法解析失敗（${e.message}）。`,
+            });
+          }
+        }
+        return;
+      }
+
+      if (blk.kind === "caption") {
+        const capM = blk.text.match(/^\s*(?:\*\*|__)?(圖|表|程式|範例|Figure|Table|Listing)\s*(\d+(?:[-.]\d+)*)\b/);
+        if (capM) {
+          const key = normEntityKey(capM[1], capM[2]);
+          if (!captionsSeen.has(key)) captionsSeen.set(key, []);
+          captionsSeen.get(key).push(blk.location);
+        }
+      } else {
+        const refRe = /(圖|表|程式|範例|Figure|Table|Listing)\s*(\d+(?:[-.]\d+)*)/g;
+        let rm;
+        while ((rm = refRe.exec(blk.text)) !== null) {
+          refsSeen.push({ key: normEntityKey(rm[1], rm[2]), location: blk.location, excerpt: rm[0] });
+        }
+      }
+
+      const prose = blk.text
+        .replace(/`[^`\n]+`/g, " ")
+        .replace(/https?:\/\/[^\s)\]>」』，。；：]+/g, " ");
+
+      TW_GLOSSARY.forEach(([src, tw]) => {
+        if (prose.includes(src)) {
+          findings.push({
+            type: "warn", severity: "MEDIUM", category: "台灣術語一致", rule: "TERM_CROSS_STRAIT",
+            location: blk.location, excerpt: src,
+            msg: `${blk.location}: 「${src}」建議改為台灣技術書常用譯名「${tw}」。`,
+          });
+        }
+      });
+
+      CONSISTENCY_PAIRS.forEach(([a, b]) => {
+        if (prose.includes(a)) {
+          if (!pairLocations.has(a)) pairLocations.set(a, []);
+          pairLocations.get(a).push(blk.location);
+        }
+        if (prose.includes(b)) {
+          if (!pairLocations.has(b)) pairLocations.set(b, []);
+          pairLocations.get(b).push(blk.location);
+        }
+      });
+
+      const simpHits = [...new Set([...prose].filter((ch) => SIMPLIFIED_ONLY_CHARS.has(ch)))];
+      if (simpHits.length) {
+        findings.push({
+          type: "err", severity: "HIGH", category: "簡繁混雜", rule: "SIMPLIFIED_CHAR_LEAK",
+          location: blk.location, excerpt: simpHits.slice(0, 6).join("、"),
+          msg: `${blk.location}: 偵測到簡體字元（${simpHits.slice(0, 6).join("、")}），請轉為標準台灣繁體用字。`,
+        });
+      }
+
+      if (/[\u4E00-\u9FFF][,;:!?()]|[,;:!?()][\u4E00-\u9FFF]/.test(prose)) {
+        findings.push({
+          type: "warn", severity: "LOW", category: "標點排版", rule: "PUNCT_HALFWIDTH_IN_CJK",
+          location: blk.location, excerpt: blk.text.slice(0, 36),
+          msg: `${blk.location}: 中文內文夾雜半形標點符號，建議統一全形標點（，；：！？（））。`,
+        });
+      }
+      if (/([，。；：！？])\1+/.test(prose)) {
+        findings.push({
+          type: "warn", severity: "MEDIUM", category: "標點排版", rule: "PUNCT_DUPLICATE",
+          location: blk.location, excerpt: blk.text.slice(0, 36),
+          msg: `${blk.location}: 出現重複標點符號，請確認是否誤植。`,
+        });
+      }
+
+      const wordRe = /\b([A-Za-z][A-Za-z0-9]{1,20})\b/g;
+      let wm;
+      while ((wm = wordRe.exec(prose)) !== null) {
+        const tok = wm[1];
+        const canon = CANONICAL_TECH_CASING[tok.toLowerCase()];
+        if (canon && tok !== canon) {
+          findings.push({
+            type: "warn", severity: "LOW", category: "專有名詞大小寫", rule: "TECH_PROPER_NOUN_CASING",
+            location: blk.location, excerpt: tok,
+            msg: `${blk.location}: 專有名詞「${tok}」建議統一官方大小寫「${canon}」。`,
+          });
+        }
+      }
+    });
+
+    captionsSeen.forEach((locs, key) => {
+      if (locs.length > 1) {
+        findings.push({
+          type: "err", severity: "HIGH", category: "圖表編號", rule: "XREF_DUPLICATE_CAPTION",
+          location: locs.join(", "), excerpt: key,
+          msg: `${locs.join(", ")}: 圖表／程式編號「${key}」重複出現 ${locs.length} 次。`,
+        });
+      }
+    });
+
+    const chapterNums = new Map();
+    captionsSeen.forEach((_, key) => {
+      const m = key.match(/^(\S+)\s+(\d+)-(\d+)$/);
+      if (m) {
+        const ck = `${m[1]}|${m[2]}`;
+        if (!chapterNums.has(ck)) chapterNums.set(ck, []);
+        chapterNums.get(ck).push(Number(m[3]));
+      }
+    });
+    chapterNums.forEach((nums, ck) => {
+      const [kind, chap] = ck.split("|");
+      const uniq = [...new Set(nums)].sort((a, b) => a - b);
+      if (uniq.length >= 2) {
+        const missing = [];
+        for (let n = uniq[0]; n <= uniq[uniq.length - 1]; n++) {
+          if (!uniq.includes(n)) missing.push(`${kind} ${chap}-${n}`);
+        }
+        if (missing.length) {
+          findings.push({
+            type: "err", severity: "HIGH", category: "圖表編號", rule: "XREF_NUMBERING_GAP",
+            location: `第 ${chap} 章`, excerpt: missing.join(", "),
+            msg: `第 ${chap} 章圖表編號跳號：缺少 ${missing.join("、")}。`,
+          });
+        }
+      }
+    });
+
+    refsSeen.forEach((ref) => {
+      if (!captionsSeen.has(ref.key)) {
+        findings.push({
+          type: "err", severity: "HIGH", category: "交叉參照", rule: "XREF_BROKEN_REFERENCE",
+          location: ref.location, excerpt: ref.excerpt,
+          msg: `${ref.location}: 內文參照「${ref.key}」，但稿件中找不到對應標題。`,
+        });
+      }
+    });
+
+    CONSISTENCY_PAIRS.forEach(([a, b]) => {
+      const la = pairLocations.get(a) || [];
+      const lb = pairLocations.get(b) || [];
+      if (la.length && lb.length) {
+        findings.push({
+          type: "warn", severity: "MEDIUM", category: "全書術語統一", rule: "TERM_MIXED_VARIANT",
+          location: `${la[0]} vs ${lb[0]}`, excerpt: `${a} / ${b}`,
+          msg: `全稿混用「${a}」（${la.length} 處）與「${b}」（${lb.length} 處），建議依全書體例統一。`,
+        });
+      }
+    });
+
+    const sevRank = { HIGH: 0, MEDIUM: 1, LOW: 2 };
+    findings.sort((a, b) => (sevRank[a.severity] ?? 9) - (sevRank[b.severity] ?? 9));
+
+    const csvRows = [
+      ["defect_id", "severity", "category", "rule", "location", "excerpt", "suggestion"].map(csvEscape).join(","),
+      ...findings.map((f, i) => [
+        `QA-${String(i + 1).padStart(4, "0")}`,
+        f.severity || (f.type === "err" ? "HIGH" : "MEDIUM"),
+        f.category || "",
+        f.rule || "",
+        f.location || "",
+        f.excerpt || "",
+        f.msg || "",
+      ].map(csvEscape).join(",")),
+    ];
+
+    return {
+      charCount: text.replace(/\s+/g, "").length,
+      errorCount: findings.filter((f) => f.type === "err").length,
+      warningCount: findings.filter((f) => f.type === "warn").length,
+      xrefCount: refsSeen.length,
+      codeBlockCount,
+      findings,
+      defectsCsv: findings.length ? csvRows.join("\n") : "",
+    };
+  }
+
   function formatAuditReport(toolKey, result) {
     if (!result || !Array.isArray(result.findings)) return "";
     const titles = {
@@ -700,6 +1049,7 @@
       food: "台灣食品標示與文案快檢",
       csv: "CSV / TSV 表格品質檢查",
       podcast: "Podcast 時間軸與 Show Notes 快檢",
+      manuscript: "繁中書稿／Markdown 印前品檢",
     };
     const label = titles[toolKey] || "線上品檢結果";
     const lines = [`【Vesper Alina｜${label}報告】`];
@@ -713,6 +1063,8 @@
       lines.push(`統計：輸入 ${result.inputRows} 列 → 清洗保留 ${result.cleanedRows} 列｜重複 ${result.duplicates}｜標記項 ${result.findings.length}`);
     } else if (toolKey === "podcast") {
       lines.push(`統計：字數 ${result.charCount}｜章節時間軸 ${result.chapterCount} 段｜連結 ${result.linkCount}｜錯誤 ${result.errorCount}｜提醒 ${result.warningCount}`);
+    } else if (toolKey === "manuscript") {
+      lines.push(`統計：非空白字數 ${result.charCount}｜高優先 ${result.errorCount}｜術語／排版提醒 ${result.warningCount}｜參照檢查 ${result.xrefCount} 處`);
     }
     if (!result.findings.length) {
       lines.push("結果：PASS（未偵測到常見異常項）");
@@ -737,6 +1089,7 @@
       web: zh ? "官網單頁連結與手機版修復試單" : "Single-Page Website Fix Trial",
       food: zh ? "台灣食品標示與商品頁品檢試單" : "Catalog & Food Label QA Trial",
       csv: zh ? "CSV 表格清洗與自動化整理試單" : "CSV Cleaning & Automation Trial",
+      manuscript: zh ? "繁中書稿／技術文件印前品檢試單" : "zh-TW Manuscript & Docs Pre-Press QA Trial",
     };
     const label = labels[toolKey] || (zh ? "小範圍固定試單" : "Fixed-Scope Trial");
     const subject = zh
@@ -838,6 +1191,7 @@
     auditFoodCopy,
     auditWebHtml,
     auditPodcastNotes,
+    auditManuscript,
     formatAuditReport,
     buildInquiryUrls,
     buildBookmarkletCode,
