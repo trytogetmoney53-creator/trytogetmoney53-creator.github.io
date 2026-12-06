@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://trytogetmoney53-creator.github.io/sitemap.xml
