@@ -1,0 +1,412 @@
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) {
+    module.exports = factory();
+  } else {
+    root.VesperQATools = factory();
+  }
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  "use strict";
+
+  function toHalfWidth(str) {
+    return String(str ?? "")
+      .replace(/[\uFF01-\uFF5E]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+      .replace(/\u3000/g, " ");
+  }
+
+  function csvEscape(v) {
+    const s = String(v ?? "");
+    return /[",\t\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+
+  // ---------- 1. CSV / TSV Auditor ----------
+  function parseDelimited(text, lang) {
+    const zh = lang !== "en";
+    const lines = String(text ?? "")
+      .replace(/^\uFEFF/, "")
+      .replace(/\r\n?/g, "\n")
+      .split("\n")
+      .map((line, index) => ({ line, number: index + 1 }))
+      .filter(({ line }) => line !== "");
+    if (!lines.length) return { headers: [], rows: [], sep: "," };
+    let quoted = false, commas = 0, tabs = 0;
+    for (const ch of lines[0].line) {
+      if (ch === '"') quoted = !quoted;
+      else if (!quoted && ch === ",") commas++;
+      else if (!quoted && ch === "\t") tabs++;
+    }
+    const sep = tabs > commas ? "\t" : ",";
+    const parseLine = ({ line, number }) => {
+      const out = [];
+      let cur = "", inQ = false, closedQuote = false;
+      const invalidQuote = () =>
+        new Error(zh
+          ? `第 ${number} 行引號格式異常。請確認引號位置與結尾。`
+          : `Line ${number} has invalid quoting. Check the quote placement and closing quote.`);
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (inQ) {
+          if (ch !== '"') cur += ch;
+          else if (line[i + 1] === '"') { cur += '"'; i++; }
+          else { inQ = false; closedQuote = true; }
+        } else if (ch === sep) {
+          out.push(cur); cur = ""; closedQuote = false;
+        } else if (closedQuote) {
+          throw invalidQuote();
+        } else if (ch === '"') {
+          if (cur.length) throw invalidQuote();
+          inQ = true;
+        } else {
+          cur += ch;
+        }
+      }
+      if (inQ) {
+        throw new Error(zh
+          ? `第 ${number} 行的引號未閉合。此工具不支援欄位內換行。`
+          : `Line ${number} has an unclosed quote. Line breaks inside quoted fields are unsupported.`);
+      }
+      out.push(cur);
+      return out;
+    };
+    const headers = parseLine(lines[0]).map((h) => h.trim());
+    const rows = lines.slice(1).map((entry) => {
+      const fields = parseLine(entry);
+      if (fields.length !== headers.length) {
+        throw new Error(zh
+          ? `第 ${entry.number} 行欄位數不符（預期 ${headers.length}，實得 ${fields.length}）。`
+          : `Line ${entry.number} has ${fields.length} fields. Expected ${headers.length}.`);
+      }
+      return { fields, number: entry.number };
+    });
+    return { headers, rows, sep };
+  }
+
+  function auditCsv(raw, lang) {
+    const parsed = parseDelimited(raw, lang);
+    const { headers, rows } = parsed;
+    const findings = [];
+    const seen = new Set();
+    const cleaned = [];
+    let dups = 0;
+
+    rows.forEach(({ fields: rawRow, number: lineNo }) => {
+      const normRow = headers.map((h, ci) => {
+        let val = rawRow[ci] ?? "";
+        const original = val;
+        val = toHalfWidth(val).trim();
+        if (val !== original) {
+          findings.push({ type: "warn", msg: `Row ${lineNo} [${h}]: 已自動清除多餘／全形空白或全形字元` });
+        }
+        if (!val) {
+          findings.push({ type: "err", msg: `Row ${lineNo} [${h}]: 欄位缺漏` });
+        } else {
+          const hl = h.toLowerCase();
+          if (hl.includes("email") && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+            findings.push({ type: "err", msg: `Row ${lineNo} [${h}]: Email 格式異常 ("${val}")` });
+          }
+          if (hl.includes("date")) {
+            const m = val.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+            if (m) {
+              const iso = `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+              const date = new Date(`${iso}T00:00:00Z`);
+              if (m[1] === "0000" || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== iso) {
+                findings.push({ type: "err", msg: `Row ${lineNo} [${h}]: 日期無效 ("${val}")` });
+              } else if (iso !== val) {
+                findings.push({ type: "warn", msg: `Row ${lineNo} [${h}]: 日期已統一為 ISO 格式 (${val} → ${iso})` });
+                val = iso;
+              }
+            } else {
+              findings.push({ type: "err", msg: `Row ${lineNo} [${h}]: 無法識別的日期格式 ("${val}")` });
+            }
+          }
+          if ((hl.includes("amount") || hl.includes("price") || hl.includes("qty")) && /^-[\d,.]+$/.test(val)) {
+            findings.push({ type: "review", msg: `Row ${lineNo} [${h}]: 偵測到負數值 (${val})，請人工確認是否為退款或誤植` });
+          }
+        }
+        return val;
+      });
+      const key = JSON.stringify(normRow);
+      if (seen.has(key)) {
+        dups++;
+        findings.push({ type: "warn", msg: `Row ${lineNo}: 與先前資料完全重複，已在清洗結果中移除` });
+      } else {
+        seen.add(key);
+        cleaned.push(normRow);
+      }
+    });
+
+    const cleanedCsv = [
+      headers.map(csvEscape).join(","),
+      ...cleaned.map((r) => r.map(csvEscape).join(",")),
+    ].join("\n");
+
+    return {
+      inputRows: rows.length,
+      cleanedRows: cleaned.length,
+      duplicates: dups,
+      findings,
+      cleanedCsv,
+    };
+  }
+
+  // ---------- 2. SRT / WebVTT Subtitle QA & Converter ----------
+  function parseTimestampMs(ts) {
+    const s = String(ts ?? "").trim();
+    let m = s.match(/^(\d{2,}):(\d{2}):(\d{2})[,.](\d{3})$/);
+    if (m) {
+      const h = Number(m[1]), min = Number(m[2]), sec = Number(m[3]), ms = Number(m[4]);
+      if (min > 59 || sec > 59) return null;
+      return ((h * 3600) + (min * 60) + sec) * 1000 + ms;
+    }
+    m = s.match(/^(\d{2}):(\d{2})\.(\d{3})$/);
+    if (m) {
+      const min = Number(m[1]), sec = Number(m[2]), ms = Number(m[3]);
+      if (min > 59 || sec > 59) return null;
+      return (min * 60 + sec) * 1000 + ms;
+    }
+    return null;
+  }
+
+  function formatMs(ms, sep) {
+    const safe = Math.max(0, Math.round(ms));
+    const h = Math.floor(safe / 3600000);
+    const min = Math.floor((safe % 3600000) / 60000);
+    const sec = Math.floor((safe % 60000) / 1000);
+    const rem = safe % 1000;
+    return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}:${String(sec).padStart(2, "0")}${sep}${String(rem).padStart(3, "0")}`;
+  }
+
+  function isCjk(text) {
+    return /[\u4E00-\u9FFF]/.test(text);
+  }
+
+  function countReadableChars(text) {
+    const clean = text.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+    return clean.length;
+  }
+
+  function auditSubtitles(rawText) {
+    const normalized = String(rawText ?? "").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").trim();
+    if (!normalized) {
+      return { cueCount: 0, errorCount: 0, warningCount: 0, maxCps: 0, findings: [], cleanSrt: "", cleanVtt: "" };
+    }
+    const isVttInput = /^WEBVTT(?:\s|$)/i.test(normalized);
+    const body = isVttInput ? normalized.replace(/^WEBVTT[^\n]*\n+/, "") : normalized;
+    const blocks = body.split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
+
+    const cues = [];
+    const findings = [];
+    let maxCps = 0;
+
+    blocks.forEach((block, idx) => {
+      const lines = block.split("\n");
+      if (/^(NOTE|STYLE|REGION)\b/i.test(lines[0])) return;
+      let timeLineIdx = lines.findIndex((l) => l.includes("-->"));
+      if (timeLineIdx === -1) {
+        findings.push({ type: "err", rule: "SUB_MISSING_TIMECODE", cue: idx + 1, msg: `區塊 #${idx + 1} 找不到時間碼行 (-->)` });
+        return;
+      }
+      const timeRaw = lines[timeLineIdx].trim();
+      const arrowParts = timeRaw.split("-->");
+      if (arrowParts.length !== 2) {
+        findings.push({ type: "err", rule: "SUB_MALFORMED_TIMECODE", cue: idx + 1, msg: `區塊 #${idx + 1} 時間碼格式異常: "${timeRaw}"` });
+        return;
+      }
+      const startStr = arrowParts[0].trim();
+      const endStr = arrowParts[1].trim().split(/\s+/)[0];
+      const startMs = parseTimestampMs(startStr);
+      const endMs = parseTimestampMs(endStr);
+      if (startMs === null || endMs === null) {
+        findings.push({ type: "err", rule: "SUB_INVALID_TIMESTAMP", cue: idx + 1, msg: `區塊 #${idx + 1} 無法解析時間戳: "${timeRaw}"` });
+        return;
+      }
+      const textLines = lines.slice(timeLineIdx + 1).map((l) => l.replace(/[ \t]+$/g, ""));
+      const text = textLines.join("\n").trim();
+      const cueNum = cues.length + 1;
+
+      if (endMs <= startMs) {
+        findings.push({ type: "err", rule: "SUB_NON_POSITIVE_DURATION", cue: cueNum, msg: `Cue #${cueNum}: 結束時間 (${endStr}) 早於或等於開始時間 (${startStr})` });
+      } else {
+        const durSec = (endMs - startMs) / 1000;
+        if (durSec < 0.7) {
+          findings.push({ type: "warn", rule: "SUB_TOO_SHORT", cue: cueNum, msg: `Cue #${cueNum}: 停留時間過短 (${durSec.toFixed(2)}s < 0.70s)` });
+        }
+        if (durSec > 7.5) {
+          findings.push({ type: "warn", rule: "SUB_TOO_LONG", cue: cueNum, msg: `Cue #${cueNum}: 單卡停留過久 (${durSec.toFixed(2)}s > 7.50s)` });
+        }
+        const chars = countReadableChars(text);
+        const cps = durSec > 0 ? chars / durSec : 0;
+        if (cps > maxCps) maxCps = cps;
+        const limit = isCjk(text) ? 4.8 : 18.0;
+        if (cps > limit) {
+          findings.push({
+            type: "warn",
+            rule: "SUB_FAST_READING_SPEED",
+            cue: cueNum,
+            msg: `Cue #${cueNum}: 語速／閱讀負荷偏高 (${cps.toFixed(2)} 字/秒 > ${limit}) — 「${text.slice(0, 20)}」`,
+          });
+        }
+      }
+
+      if (!text) {
+        findings.push({ type: "err", rule: "SUB_EMPTY_TEXT", cue: cueNum, msg: `Cue #${cueNum}: 字幕內容空白` });
+      }
+      if (textLines.length > 2) {
+        findings.push({ type: "warn", rule: "SUB_LINE_COUNT", cue: cueNum, msg: `Cue #${cueNum}: 超過 2 行（目前 ${textLines.length} 行），手機易遮擋畫面` });
+      }
+      textLines.forEach((line, li) => {
+        const plain = line.replace(/<[^>]+>/g, "");
+        const maxLen = isCjk(plain) ? 18 : 42;
+        if (plain.length > maxLen) {
+          findings.push({ type: "warn", rule: "SUB_LINE_WIDTH", cue: cueNum, msg: `Cue #${cueNum} L${li + 1}: 單行過長 (${plain.length} > ${maxLen} 字)` });
+        }
+        if (/^[，。、！？；：,.!?;:]/.test(plain.trim())) {
+          findings.push({ type: "warn", rule: "SUB_ORPHAN_PUNCTUATION", cue: cueNum, msg: `Cue #${cueNum} L${li + 1}: 行首出現孤立標點符號` });
+        }
+      });
+
+      if (/[\uE000-\uF8FF]/.test(text)) {
+        findings.push({ type: "err", rule: "SUB_PUA_GARBLED", cue: cueNum, msg: `Cue #${cueNum}: 偵測到造字區／亂碼字元` });
+      }
+
+      cues.push({ index: cueNum, startMs, endMs, text });
+    });
+
+    for (let i = 1; i < cues.length; i++) {
+      const prev = cues[i - 1];
+      const cur = cues[i];
+      if (cur.startMs < prev.endMs) {
+        findings.push({
+          type: "err",
+          rule: "SUB_TIMECODE_OVERLAP",
+          cue: cur.index,
+          msg: `Cue #${cur.index} (${formatMs(cur.startMs, ",")}) 與上一句結束時間 (${formatMs(prev.endMs, ",")}) 重疊 ${(prev.endMs - cur.startMs)} ms`,
+        });
+      }
+    }
+
+    const cleanSrt = cues
+      .map((c, idx) => `${idx + 1}\n${formatMs(c.startMs, ",")} --> ${formatMs(c.endMs, ",")}\n${c.text}`)
+      .join("\n\n");
+    const cleanVtt = cues.length
+      ? "WEBVTT\n\n" + cues.map((c, idx) => `${idx + 1}\n${formatMs(c.startMs, ".")} --> ${formatMs(c.endMs, ".")}\n${c.text}`).join("\n\n")
+      : "";
+
+    const errorCount = findings.filter((f) => f.type === "err").length;
+    const warningCount = findings.filter((f) => f.type === "warn").length;
+    return {
+      cueCount: cues.length,
+      errorCount,
+      warningCount,
+      maxCps: Number(maxCps.toFixed(2)),
+      findings,
+      cleanSrt,
+      cleanVtt,
+    };
+  }
+
+  // ---------- 3. Taiwan Food Labeling & Product Copy QA ----------
+  const ALLERGEN_GROUPS = [
+    { group: "牛奶/羊奶/乳製品", triggers: ["牛奶", "牛乳", "羊奶", "奶粉", "鮮奶", "起司", "乳酪", "奶油", "煉乳", "乳清"], acks: ["牛奶", "乳製品", "乳類", "奶類", "羊奶"] },
+    { group: "蛋類", triggers: ["雞蛋", "鴨蛋", "蛋黃", "全蛋", "蛋液"], acks: ["蛋", "蛋類"] },
+    { group: "花生", triggers: ["花生"], acks: ["花生"] },
+    { group: "堅果類", triggers: ["核桃", "腰果", "杏仁", "夏威夷豆", "榛果", "胡桃", "開心果", "松子", "堅果"], acks: ["堅果"] },
+    { group: "芝麻", triggers: ["芝麻", "黑芝麻", "白芝麻"], acks: ["芝麻"] },
+    { group: "含麩質之穀物", triggers: ["小麥", "麵粉", "高筋麵粉", "低筋麵粉", "中筋麵粉", "大麥", "燕麥"], acks: ["麩質", "小麥"] },
+    { group: "大豆", triggers: ["黃豆", "大豆", "黑豆", "豆腐", "豆漿", "醬油"], acks: ["大豆", "黃豆"] },
+    { group: "甲殼類/魚類", triggers: ["蝦米", "蝦仁", "蝦", "螃蟹", "干貝", "鮭魚", "鮪魚", "柴魚", "魚露"], acks: ["甲殼", "蝦", "蟹", "魚"] },
+    { group: "芒果", triggers: ["芒果"], acks: ["芒果"] },
+  ];
+
+  function extractNutritionNumber(text, pattern) {
+    const m = text.match(pattern);
+    if (!m) return null;
+    const val = Number(m[1]);
+    return Number.isFinite(val) ? val : null;
+  }
+
+  function auditFoodCopy(rawText) {
+    const text = String(rawText ?? "").trim();
+    const findings = [];
+    if (!text) {
+      return { issueCount: 0, highCount: 0, medCount: 0, detectedAllergens: [], findings: [] };
+    }
+
+    const allergenSectionMatch = text.match(/(?:過敏原(?:資訊|醒語|警語|標示)?|本產品含(?:有)?)[^\n。]{0,160}/g);
+    const allergenNotice = allergenSectionMatch ? allergenSectionMatch.join(" ") : "";
+    const ingredientMatch = text.match(/(?:成分|成份|原料|內容物)[^\n]{0,400}/g);
+    const ingredientText = ingredientMatch ? ingredientMatch.join(" ") : text;
+
+    const detectedAllergens = [];
+    ALLERGEN_GROUPS.forEach(({ group, triggers, acks }) => {
+      const hitTrigger = triggers.find((t) => ingredientText.includes(t));
+      if (hitTrigger) {
+        detectedAllergens.push(group);
+        const acknowledged = acks.some((a) => allergenNotice.includes(a));
+        if (!acknowledged) {
+          findings.push({
+            type: "err",
+            rule: "FOOD_MISSING_ALLERGEN_WARNING",
+            msg: `成分含「${hitTrigger}」（${group}），但未見對應之過敏原醒語（例如「本產品含有${group}及其製品」）。`,
+          });
+        }
+      }
+    });
+
+    if (/[\uE000-\uF8FF]/.test(text)) {
+      findings.push({ type: "err", rule: "COPY_PUA_GARBLED", msg: "內文偵測到造字區亂碼字元（常見於化學成分如「苷」變成亂碼），建議替換為標準 UTF-8 中文。" });
+    }
+    if (/食品業登錄字號/.test(text)) {
+      findings.push({ type: "warn", rule: "FOOD_REG_WORDING", msg: "法規標準用詞應為「食品業者登錄字號」（缺「者」字）。" });
+    }
+    const regNums = text.match(/[A-Z]-\d{8,10}-\d{4,6}-\d|[A-Z]-\d{12,16}-\d/g) || [];
+    regNums.forEach((code) => {
+      if (!/^[A-Z]-\d{9}-\d{5}-\d$/.test(code)) {
+        findings.push({ type: "err", rule: "FOOD_REG_FORMAT", msg: `食品業者登錄字號格式異常「${code}」（標準應為 1 英文-9 碼-5 碼-1 碼）。` });
+      }
+    });
+    if (/責任意外險/.test(text)) {
+      findings.push({ type: "err", rule: "FOOD_INSURANCE_TYPO", msg: "疑誤植「責任意外險」：食品電商依法規揭露應為「產品責任險」。" });
+    }
+    if (/長茅/.test(text)) {
+      findings.push({ type: "err", rule: "FOOD_TYPO_LEMONGRASS", msg: "成分疑錯字：「長茅」請確認是否為「香茅」。" });
+    }
+    if (/(?:保存其限|有效其間|有效其限)/.test(text)) {
+      findings.push({ type: "err", rule: "FOOD_TYPO_EXPIRY", msg: "用詞錯字：「保存其限／有效其間」應為「保存期限／有效期間」。" });
+    }
+    if (/(?:Lorem\s+ipsum|測試商品|待補中|\[待補\])/i.test(text)) {
+      findings.push({ type: "err", rule: "COPY_PLACEHOLDER_LEFTOVER", msg: "頁面殘留未替換的測試或「待補」占位文字。" });
+    }
+
+    const carb = extractNutritionNumber(text, /碳水化合物[^\d\n]{0,10}(\d+(?:\.\d+)?)\s*(?:g|公克)/i);
+    const sugar = extractNutritionNumber(text, /(?:^|[\s\n])糖[^\d\n]{0,10}(\d+(?:\.\d+)?)\s*(?:g|公克)/im);
+    if (carb !== null && sugar !== null && sugar > carb) {
+      findings.push({ type: "err", rule: "NUTRITION_SUGAR_GT_CARB", msg: `營養標示數學異常：糖 (${sugar}g) 大於碳水化合物 (${carb}g)。` });
+    }
+    const fat = extractNutritionNumber(text, /(?:^|[\s\n])脂肪[^\d\n]{0,10}(\d+(?:\.\d+)?)\s*(?:g|公克)/im);
+    const satFat = extractNutritionNumber(text, /飽和脂肪[^\d\n]{0,10}(\d+(?:\.\d+)?)\s*(?:g|公克)/i);
+    if (fat !== null && satFat !== null && satFat > fat) {
+      findings.push({ type: "err", rule: "NUTRITION_SATFAT_GT_FAT", msg: `營養標示數學異常：飽和脂肪 (${satFat}g) 大於總脂肪 (${fat}g)。` });
+    }
+
+    const highCount = findings.filter((f) => f.type === "err").length;
+    const medCount = findings.filter((f) => f.type === "warn").length;
+    return {
+      issueCount: findings.length,
+      highCount,
+      medCount,
+      detectedAllergens,
+      findings,
+    };
+  }
+
+  return {
+    toHalfWidth,
+    csvEscape,
+    parseDelimited,
+    auditCsv,
+    parseTimestampMs,
+    formatMs,
+    auditSubtitles,
+    auditFoodCopy,
+  };
+});
