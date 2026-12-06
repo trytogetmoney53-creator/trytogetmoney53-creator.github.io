@@ -614,7 +614,7 @@
 
     const lines = text.split("\n");
     const chapters = [];
-    const tsLineRe = /^\s*(?:\[|\()?(?<ts>\d{1,2}:\d{2}(?::\d{2})?)(?:\]|\))?\s*[-–—|｜:：\s]*\s*(?<title>.*?)\s*$/;
+    const tsLineRe = /^\s*(?:[-*•·]|\d+[.)、])?\s*(?:\[|\()?(?<ts>\d{1,2}:\d{2}(?::\d{2})?)(?:\]|\))?\s*[-–—|｜:：\s]*\s*(?<title>.*?)\s*$/;
     lines.forEach((line, idx) => {
       const m = line.match(tsLineRe);
       if (!m) return;
@@ -729,6 +729,48 @@
     return lines.join("\n");
   }
 
+  function buildInquiryUrls(toolKey, result, lang) {
+    const zh = lang !== "en";
+    const labels = {
+      sub: zh ? "SRT / WebVTT 字幕校對試單" : "SRT / WebVTT Subtitle QA Trial",
+      podcast: zh ? "Podcast 時間軸與 Show Notes 試單" : "Podcast Show Notes & Chapters Trial",
+      web: zh ? "官網單頁連結與手機版修復試單" : "Single-Page Website Fix Trial",
+      food: zh ? "台灣食品標示與商品頁品檢試單" : "Catalog & Food Label QA Trial",
+      csv: zh ? "CSV 表格清洗與自動化整理試單" : "CSV Cleaning & Automation Trial",
+    };
+    const label = labels[toolKey] || (zh ? "小範圍固定試單" : "Fixed-Scope Trial");
+    const subject = zh
+      ? `Vesper Alina 24h 試單詢問｜${label}`
+      : `Vesper Alina 24h Trial Inquiry | ${label}`;
+    const findings = result && Array.isArray(result.findings) ? result.findings : [];
+    const topLines = findings.slice(0, 3).map((f, i) => `${i + 1}. ${String(f.msg || "").slice(0, 90)}`);
+    const bodyLines = zh
+      ? [
+          "您好 Vesper Alina：",
+          `我剛在免費線上工作台執行「${label}」，偵測到 ${findings.length} 項提醒/異常：`,
+          ...(topLines.length ? topLines : ["（無明顯異常，想洽詢整批處理）"]),
+          "",
+          "1. 公開網址／檔案說明：",
+          "2. 期望交期與驗收後付款日（參考試單 NT$690–800 起）：",
+        ]
+      : [
+          "Hello Vesper Alina,",
+          `I just ran the free ${label} checker and saw ${findings.length} finding(s):`,
+          ...(topLines.length ? topLines : ["(Looking for batch QA / custom fix)"]),
+          "",
+          "1. Public URL / sample summary:",
+          "2. Target deadline & preferred settlement date (trial from USD 25):",
+        ];
+    const body = bodyLines.join("\n").slice(0, 900);
+    const email = "trytogetmoney53@gmail.com";
+    return {
+      subject,
+      body,
+      gmailUrl: `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
+      mailtoUrl: `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
+    };
+  }
+
   function buildBookmarkletCode() {
     const fn = function () {
       var id = "vesper-qa-overlay";
@@ -797,6 +839,7 @@
     auditWebHtml,
     auditPodcastNotes,
     formatAuditReport,
+    buildInquiryUrls,
     buildBookmarkletCode,
   };
 });

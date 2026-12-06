@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vesper Alina｜免費線上品檢小工具・網站小修・雙語字幕・小型自動化</title>
-  <meta name="description" content="Vesper Alina 提供免費瀏覽器端 SRT/WebVTT 字幕體檢轉檔、網頁 HTML 聯絡連結與手機版快檢、台灣食品標示快檢與 CSV 清洗工具，並提供固定範圍單頁網站小修、字幕校對與小型自動化試單。" />
+  <title>Vesper Alina｜五合一免費線上品檢小工具・網站小修・Podcast 時間軸・雙語字幕</title>
+  <meta name="description" content="Vesper Alina 提供免費瀏覽器端 SRT/WebVTT 字幕體檢轉檔、Podcast 時間軸與 chapters.json 產生、網頁 HTML 聯絡連結與手機版快檢、台灣食品標示快檢與 CSV 清洗工具，並提供固定範圍單頁網站小修、Podcast 後製與雙語字幕試單。" />
   <link rel="canonical" href="https://trytogetmoney53-creator.github.io/" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Vesper Alina｜4 合 1 免費線上品檢工具與固定範圍小修試單" />
-  <meta property="og:description" content="100% 瀏覽器端運行：字幕時間碼體檢轉檔、網頁 HTML/聯絡連結與手機 Meta 快檢、台灣食品標示快檢、CSV 表格清洗。" />
+  <meta property="og:title" content="Vesper Alina｜5 合 1 免費線上品檢工具與固定範圍小修試單" />
+  <meta property="og:description" content="100% 瀏覽器端運行：字幕時間碼體檢轉檔、Podcast Show Notes 與 chapters.json、網頁 HTML/聯絡連結與手機 Meta 快檢、台灣食品標示快檢、CSV 表格清洗。" />
   <meta property="og:url" content="https://trytogetmoney53-creator.github.io/" />
   <script type="application/ld+json">
   {
@@ -140,6 +140,12 @@
       background: rgba(122, 162, 255, 0.08); border: 1px solid rgba(122, 162, 255, 0.3);
       border-radius: var(--radius); padding: 16px 18px; font-size: 14px; color: #d5e2ff;
     }
+    .tool-cta {
+      margin-top: 12px; padding: 12px 14px; border-radius: 10px;
+      background: rgba(79, 209, 197, 0.08); border: 1px solid rgba(79, 209, 197, 0.32);
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      font-size: 13px; color: var(--text);
+    }
     pre.tpl {
       background: #090d14; border: 1px solid var(--border); border-radius: 10px;
       padding: 14px; font-size: 13px; white-space: pre-wrap; margin: 10px 0; color: #d4deef;
@@ -182,8 +188,8 @@
     </section>
 
     <section id="tool">
-      <h2 data-zh="四合一免費線上體檢工作台（純前端本機運算）" data-en="4-in-1 Free Client-Side QA Workbench">四合一免費線上體檢工作台（純前端本機運算）</h2>
-      <p class="section-sub" data-zh="點選下方分頁切換工具：支援 SRT / WebVTT 字幕檢核與無損轉檔、網頁 HTML 聯絡連結與手機版快檢、台灣食品過敏原／營養標示快檢、以及 CSV / TSV 表格清洗。" data-en="Switch tools below: SRT/WebVTT subtitle validator &amp; converter, HTML contact-link &amp; mobile meta QA, Taiwan food-label/allergen QA checker, and CSV/TSV cleaner.">點選下方分頁切換工具：支援 SRT / WebVTT 字幕檢核與無損轉檔、網頁 HTML 聯絡連結與手機版快檢、台灣食品過敏原／營養標示快檢、以及 CSV / TSV 表格清洗。</p>
+      <h2 data-zh="五合一免費線上體檢工作台（純前端本機運算）" data-en="5-in-1 Free Client-Side QA Workbench">五合一免費線上體檢工作台（純前端本機運算）</h2>
+      <p class="section-sub" data-zh="點選下方分頁切換工具：支援 SRT / WebVTT 字幕檢核與無損轉檔、Podcast 時間軸與 chapters.json 匯出、網頁 HTML 聯絡連結與手機版快檢、台灣食品過敏原／營養標示快檢、以及 CSV / TSV 表格清洗。" data-en="Switch tools below: SRT/WebVTT subtitle validator &amp; converter, Podcast chapters.json builder, HTML contact-link &amp; mobile meta QA, Taiwan food-label/allergen QA checker, and CSV/TSV cleaner.">點選下方分頁切換工具：支援 SRT / WebVTT 字幕檢核與無損轉檔、Podcast 時間軸與 chapters.json 匯出、網頁 HTML 聯絡連結與手機版快檢、台灣食品過敏原／營養標示快檢、以及 CSV / TSV 表格清洗。</p>
 
       <div class="tabs" role="tablist" aria-label="QA Tools">
         <button class="tab-btn active" role="tab" aria-selected="true" data-tab="sub" data-zh="1. SRT / WebVTT 字幕體檢與轉檔" data-en="1. SRT / WebVTT Subtitle QA">1. SRT / WebVTT 字幕體檢與轉檔</button>
@@ -211,6 +217,7 @@
           <div class="stat"><div class="stat-num" id="subCps">-</div><div class="stat-label" data-zh="最高字速 (字/秒)" data-en="Peak CPS">最高字速 (字/秒)</div></div>
         </div>
         <div class="findings" id="subFindings" data-zh="點選「載入雙語測試字幕」或上傳檔案即可檢查時間碼重疊、單卡停留過短、超過兩行及行首孤立標點。" data-en="Click 'Load Sample SRT' or upload a file to inspect overlaps, reading speed, line width, and VTT conversion.">點選「載入雙語測試字幕」或上傳檔案即可檢查時間碼重疊、單卡停留過短、超過兩行及行首孤立標點。</div>
+        <div class="tool-cta hidden" id="cta-sub"></div>
       </div>
 
       <!-- Panel 5: Podcast Show Notes & Chapters QA -->
@@ -230,6 +237,7 @@
           <div class="stat"><div class="stat-num" id="podWarn" style="color:var(--warn)">-</div><div class="stat-label" data-zh="摘要／連結建議" data-en="Warnings">摘要／連結建議</div></div>
         </div>
         <div class="findings" id="podcastFindings" data-zh="支援檢查時間軸是否缺少 00:00 或倒序、字數過短、缺少外部連結與殘留 HTML 標籤，並可直接匯出 Podcasting 2.0 標準 chapters.json。" data-en="Checks missing/out-of-order timestamps, short descriptions, missing links, raw HTML tags, and exports Podcasting 2.0 chapters.json.">支援檢查時間軸是否缺少 00:00 或倒序、字數過短、缺少外部連結與殘留 HTML 標籤，並可直接匯出 Podcasting 2.0 標準 chapters.json。</div>
+        <div class="tool-cta hidden" id="cta-podcast"></div>
       </div>
 
       <!-- Panel 2: Web HTML & Contact Link QA -->
@@ -258,6 +266,7 @@
           <div class="stat"><div class="stat-num" id="webWarn" style="color:var(--warn)">-</div><div class="stat-label" data-zh="SEO／無障礙提醒" data-en="Warnings">SEO／無障礙提醒</div></div>
         </div>
         <div class="findings" id="webFindings" data-zh="可一鍵檢查空白／分號撥號與寄信連結 (tel: / mailto:)、聯絡文字與目標不符、www.www. 破圖、Lorem ipsum 假文、缺少 viewport 及缺失 alt 文字。" data-en="Checks empty/malformed tel:/mailto: links, contact text mismatches, www.www. typos, Lorem ipsum leftovers, missing mobile viewport meta, and missing image alt attributes.">可一鍵檢查空白／分號撥號與寄信連結 (tel: / mailto:)、聯絡文字與目標不符、www.www. 破圖、Lorem ipsum 假文、缺少 viewport 及缺失 alt 文字。</div>
+        <div class="tool-cta hidden" id="cta-web"></div>
       </div>
 
       <!-- Panel 3: Food Label & Product Copy QA -->
@@ -275,6 +284,7 @@
           <div class="stat"><div class="stat-num" id="foodMed" style="color:var(--warn)">-</div><div class="stat-label" data-zh="用詞待確認" data-en="Medium Warnings">用詞待確認</div></div>
         </div>
         <div class="findings" id="foodFindings" data-zh="可偵測 9 大類常見法定過敏原漏標、造字區亂碼、糖＞碳水／飽和脂肪＞脂肪數學異常、以及 16 碼登錄字號格式。" data-en="Detects missing statutory allergens, PUA garbled chars, nutrition math errors, and registration ID format.">可偵測 9 大類常見法定過敏原漏標、造字區亂碼、糖＞碳水／飽和脂肪＞脂肪數學異常、以及 16 碼登錄字號格式。</div>
+        <div class="tool-cta hidden" id="cta-food"></div>
       </div>
 
       <!-- Panel 4: CSV Auditor -->
@@ -294,6 +304,7 @@
           <div class="stat"><div class="stat-num" id="stIssues" style="color:var(--danger)">-</div><div class="stat-label" data-zh="異常／缺漏項" data-en="Issues Flagged">異常／缺漏項</div></div>
         </div>
         <div class="findings" id="findingsBox" data-zh="尚未執行檢查。點選「載入合成範例」即可立即看到完整異常分類與清洗結果。" data-en="Click 'Load Synthetic Sample' to inspect anomaly detection and cleanup output.">尚未執行檢查。點選「載入合成範例」即可立即看到完整異常分類與清洗結果。</div>
+        <div class="tool-cta hidden" id="cta-csv"></div>
       </div>
     </section>
 
@@ -343,6 +354,21 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <a class="btn btn-primary" href="mailto:trytogetmoney53@gmail.com?subject=%E5%95%86%E5%93%81%E9%A0%81%E5%93%81%E6%AA%A2%E8%A9%A6%E5%96%AE%E8%A9%A2%E5%95%8F&body=%E6%82%A8%E5%A5%BD%20Vesper%20Alina%EF%BC%9A%0A1.%20%E5%AE%98%E7%B6%B2%E7%B6%B2%E5%9D%80%E8%88%87%E9%A0%81%E6%95%B8%E7%AF%84%E5%9C%8D%EF%BC%9A%0A2.%20%E9%87%8D%E9%BB%9E%E6%AA%A2%E6%9F%A5%E9%A0%85%E7%9B%AE%EF%BC%88404%E9%80%A3%E7%B5%90%20/%20%E9%A3%9F%E5%93%81%E6%A8%99%E7%A4%BA%20/%20%E8%A6%8F%E6%A0%BC%EF%BC%89%EF%BC%9A%0A3.%20%E6%9C%9F%E6%9C%9B%E4%BA%A4%E6%9C%9F%E8%88%87%E4%BB%98%E6%AC%BE%E6%97%A5%EF%BC%9A" data-zh="詢問商品頁品檢" data-en="Inquire Catalog QA">詢問商品頁品檢</a>
             <a class="btn" href="https://mail.google.com/mail/?view=cm&fs=1&to=trytogetmoney53@gmail.com&su=%E5%95%86%E5%93%81%E9%A0%81%E5%93%81%E6%AA%A2%E8%A9%A6%E5%96%AE%E8%A9%A2%E5%95%8F" target="_blank" rel="noopener" data-zh="Gmail 填單" data-en="Gmail Web">Gmail 填單</a>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="tag-row"><span class="tag">Podcast 節目</span><span class="tag">chapters.json</span></div>
+          <h3 style="margin:4px 0 0;" data-zh="Podcast 章節時間軸、Show Notes 與逐字稿試單" data-en="Podcast Chapters, Show Notes &amp; Transcript Trial">Podcast 章節時間軸、Show Notes 與逐字稿試單</h3>
+          <div class="price">NT$800 / USD 25 <span style="font-size:12px;color:var(--muted);font-weight:500;" data-zh="（單集試單）" data-en="(1 episode)">（單集試單）</span></div>
+          <ul class="list">
+            <li data-zh="交付可貼入 Apple/Spotify/YouTube 的章節時間軸、重點摘要與 CTA 整理" data-en="Delivers Apple/Spotify/YouTube timestamps, structured summary &amp; CTA">交付可貼入 Apple/Spotify/YouTube 的章節時間軸、重點摘要與 CTA 整理</li>
+            <li data-zh="同步提供 Podcasting 2.0 標準 chapters.json v1.2.0 與 UTF-8 .srt / .vtt 逐字稿" data-en="Includes Podcasting 2.0 chapters.json v1.2.0 &amp; UTF-8 .srt/.vtt transcript">同步提供 Podcasting 2.0 標準 chapters.json v1.2.0 與 UTF-8 .srt / .vtt 逐字稿</li>
+            <li data-zh="來賓與專有名詞另附時間碼疑點清單供主持人定稿" data-en="Includes timestamped proper-noun review table for host sign-off">來賓與專有名詞另附時間碼疑點清單供主持人定稿</li>
+          </ul>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a class="btn btn-primary" href="mailto:trytogetmoney53@gmail.com?subject=Podcast%20%E6%99%82%E9%96%93%E8%BB%B8%E8%88%87%E9%80%90%E5%AD%97%E7%A8%BF%E8%A9%A6%E5%96%AE%E8%A9%A2%E5%95%8F&body=%E6%82%A8%E5%A5%BD%20Vesper%20Alina%EF%BC%9A%0A1.%20%E7%AF%80%E7%9B%AE%E5%90%8D%E7%A8%B1%E8%88%87%E5%96%AE%E9%9B%86%E9%80%A3%E7%B5%90%EF%BC%9A%0A2.%20%E9%9C%80%E6%B1%82%EF%BC%88%E6%99%82%E9%96%93%E8%BB%B8%20/%20chapters.json%20/%20SRT%20%E9%9B%99%E8%AA%9E%E5%AD%97%E5%B9%95%EF%BC%89%EF%BC%9A%0A3.%20%E6%9C%9F%E6%9C%9B%E4%BA%A4%E6%9C%9F%E8%88%87%E4%BB%98%E6%AC%BE%E6%97%A5%EF%BC%9A" data-zh="詢問 Podcast 試單" data-en="Inquire Podcast QA">詢問 Podcast 試單</a>
+            <a class="btn" href="https://mail.google.com/mail/?view=cm&fs=1&to=trytogetmoney53@gmail.com&su=Podcast%20%E6%99%82%E9%96%93%E8%BB%B8%E8%88%87%E9%80%90%E5%AD%97%E7%A8%BF%E8%A9%A6%E5%96%AE%E8%A9%A2%E5%95%8F" target="_blank" rel="noopener" data-zh="Gmail 填單" data-en="Gmail Web">Gmail 填單</a>
           </div>
         </div>
 
@@ -398,6 +424,15 @@
             <a href="https://gist.github.com/trytogetmoney53-creator/3b8f2dbed3f00d43cacaf77109290f25" target="_blank" rel="noopener">編輯前後對照 (Gist) →</a>
           </div>
         </div>
+        <div class="card">
+          <div class="tag-row"><span class="tag tag-demo">LIVE DEMO</span><span class="tag">Podcasting 2.0</span></div>
+          <h3 style="margin:2px 0 0;" data-zh="Podcast 章節時間軸與 chapters.json v1.2.0 範例" data-en="Podcast Chapters &amp; chapters.json v1.2.0 Sample">Podcast 章節時間軸與 chapters.json v1.2.0 範例</h3>
+          <p style="margin:0;font-size:14px;color:var(--muted);" data-zh="包含標準 Podcasting 2.0 JSON 章節結構，可直接使用上方 Podcast 體檢工作台一鍵匯出驗證。" data-en="Valid Podcasting 2.0 JSON chapters structure ready to inspect or regenerate in the Podcast QA tab above.">包含標準 Podcasting 2.0 JSON 章節結構，可直接使用上方 Podcast 體檢工作台一鍵匯出驗證。</p>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;">
+            <a href="./podcast-chapters-sample.json" target="_blank" rel="noopener" data-zh="查看 chapters.json 範例 →" data-en="View chapters.json sample →">查看 chapters.json 範例 →</a>
+            <a href="./?tab=podcast#tool" data-zh="開啟 Podcast 體檢工具 →" data-en="Open Podcast QA Tool →">開啟 Podcast 體檢工具 →</a>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -444,7 +479,7 @@ For the first inquiry, share only a public URL or small redacted sample.</templa
     </footer>
   </div>
 
-  <script src="./qa-tools.js?v=3.4"></script>
+  <script src="./qa-tools.js?v=3.5"></script>
   <script>
     const qa = window.VesperQATools;
     let lang = "zh";
@@ -453,10 +488,32 @@ For the first inquiry, share only a public URL or small redacted sample.</templa
     let lastVtt = "";
     let lastChaptersJson = "";
     const lastReports = { sub: "", podcast: "", web: "", food: "", csv: "" };
+    const lastResults = { sub: null, podcast: null, web: null, food: null, csv: null };
+
+    function updateToolCta(key, res) {
+      lastResults[key] = res || null;
+      const box = document.getElementById("cta-" + key);
+      if (!box) return;
+      if (!res || !Array.isArray(res.findings) || typeof qa.buildInquiryUrls !== "function") {
+        box.classList.add("hidden");
+        box.innerHTML = "";
+        return;
+      }
+      const urls = qa.buildInquiryUrls(key, res, lang);
+      const n = res.findings.length;
+      const msg = lang === "zh"
+        ? (n > 0 ? `已偵測到 ${n} 項待修正／提醒項目，需要 24 小時內協助處理嗎？` : "格式檢核通過！若有大量集數或整站批次需求，歡迎直接洽詢試單。")
+        : (n > 0 ? `Detected ${n} issue(s)/warning(s). Need a 24h fixed-scope fix with before/after verification?` : "Checks passed! Need batch processing across multiple episodes or pages?");
+      const gmailLabel = lang === "zh" ? "帶入本次結果預約修復 (Gmail)" : "Book Fix with Audit Summary (Gmail)";
+      const mailLabel = lang === "zh" ? "Email 寄信" : "Send Email";
+      box.innerHTML = `<span>${esc(msg)}</span><div style="display:flex;gap:8px;flex-wrap:wrap;"><a class="btn btn-primary" href="${esc(urls.gmailUrl)}" target="_blank" rel="noopener">${esc(gmailLabel)}</a><a class="btn" href="${esc(urls.mailtoUrl)}">${esc(mailLabel)}</a></div>`;
+      box.classList.remove("hidden");
+    }
 
     function setReportReady(key, btnId, res) {
       lastReports[key] = res ? qa.formatAuditReport(key, res) : "";
       document.getElementById(btnId).disabled = !lastReports[key];
+      updateToolCta(key, res);
     }
 
     async function copyReport(key, btnId) {
@@ -730,6 +787,9 @@ For the first inquiry, share only a public URL or small redacted sample.</templa
       langButton.textContent = lang === "zh" ? "English" : "繁體中文";
       document.querySelectorAll("[data-zh][data-en]").forEach((el) => {
         el.textContent = el.getAttribute("data-" + lang);
+      });
+      ["sub", "podcast", "web", "food", "csv"].forEach((k) => {
+        if (lastResults[k]) updateToolCta(k, lastResults[k]);
       });
     }
     langButton.addEventListener("click", () => applyLanguage(lang === "zh" ? "en" : "zh"));

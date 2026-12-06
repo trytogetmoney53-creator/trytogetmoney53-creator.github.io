@@ -1,0 +1,26 @@
+{
+  "version": "1.2.0",
+  "title": "Vesper Alina Podcast Show Notes & Chapters Sample (Original Demo)",
+  "chapters": [
+    {
+      "startTime": 0,
+      "title": "開場與單集核心問題：為什麼聽眾常常找不到你想分享的重點"
+    },
+    {
+      "startTime": 145,
+      "title": "Apple Podcasts 與 Spotify 章節時間軸實務格式拆解"
+    },
+    {
+      "startTime": 410,
+      "title": "Podcasting 2.0 chapters.json v1.2.0 與 podcast:transcript 標籤說明"
+    },
+    {
+      "startTime": 720,
+      "title": "雙語 SRT 字幕與短影音剪輯時間碼對齊檢查清單"
+    },
+    {
+      "startTime": 960,
+      "title": "本集總結與 Show Notes 外部行動呼籲 (CTA) 檢查"
+    }
+  ]
+}
