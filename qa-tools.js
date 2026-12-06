@@ -572,6 +572,126 @@
     };
   }
 
+  // ---------- 5. Podcast Show Notes & Chapter Timestamp QA ----------
+  function parseChapterTimeSec(token) {
+    const parts = String(token || "").trim().split(":").map(Number);
+    if (parts.some((n) => !Number.isInteger(n) || n < 0)) return null;
+    if (parts.length === 2) {
+      const [m, s] = parts;
+      return s < 60 ? m * 60 + s : null;
+    }
+    if (parts.length === 3) {
+      const [h, m, s] = parts;
+      return m < 60 && s < 60 ? h * 3600 + m * 60 + s : null;
+    }
+    return null;
+  }
+
+  function formatChapterTime(totalSec, useHours) {
+    const sec = Math.max(0, Math.floor(totalSec));
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    const pad = (n) => String(n).padStart(2, "0");
+    return h > 0 || useHours ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+  }
+
+  function auditPodcastNotes(rawText) {
+    const text = String(rawText ?? "").replace(/\r\n?/g, "\n").trim();
+    const findings = [];
+    if (!text) {
+      return {
+        charCount: 0,
+        chapterCount: 0,
+        linkCount: 0,
+        errorCount: 0,
+        warningCount: 0,
+        findings,
+        cleanShowNotes: "",
+        chaptersJson: "",
+      };
+    }
+
+    const lines = text.split("\n");
+    const chapters = [];
+    const tsLineRe = /^\s*(?:\[|\()?(?<ts>\d{1,2}:\d{2}(?::\d{2})?)(?:\]|\))?\s*[-–—|｜:：\s]*\s*(?<title>.*?)\s*$/;
+    lines.forEach((line, idx) => {
+      const m = line.match(tsLineRe);
+      if (!m) return;
+      const startSec = parseChapterTimeSec(m.groups.ts);
+      if (startSec === null) {
+        findings.push({ type: "err", rule: "PODCAST_INVALID_TIMESTAMP", msg: `第 ${idx + 1} 行時間碼格式無效 "${m.groups.ts}"（分／秒須小於 60）。` });
+        return;
+      }
+      const title = (m.groups.title || "").trim();
+      if (!title) {
+        findings.push({ type: "warn", rule: "PODCAST_EMPTY_CHAPTER_TITLE", msg: `第 ${idx + 1} 行時間碼 ${m.groups.ts} 缺少章節標題文字。` });
+      }
+      chapters.push({ lineNo: idx + 1, startSec, title: title || `Chapter ${chapters.length + 1}` });
+    });
+
+    if (!chapters.length) {
+      findings.push({ type: "err", rule: "PODCAST_MISSING_TIMESTAMPS", msg: "未偵測到章節時間軸（如 00:00 開場），聽眾與 Apple/Spotify 較難快速跳轉重點。" });
+    } else {
+      if (chapters[0].startSec > 0) {
+        findings.push({ type: "warn", rule: "PODCAST_NO_ZERO_CHAPTER", msg: `首個時間軸從 ${formatChapterTime(chapters[0].startSec, false)} 開始，建議補上 00:00 開場以符合 YouTube / Podcast 章節規範。` });
+      }
+      if (chapters.length < 3) {
+        findings.push({ type: "warn", rule: "PODCAST_FEW_CHAPTERS", msg: `僅偵測到 ${chapters.length} 個章節，建議至少切分 3 段方便試聽與搜尋索引。` });
+      }
+      for (let i = 1; i < chapters.length; i++) {
+        if (chapters[i].startSec <= chapters[i - 1].startSec) {
+          findings.push({
+            type: "err",
+            rule: "PODCAST_TIMESTAMP_ORDER",
+            msg: `第 ${chapters[i].lineNo} 行時間碼 (${formatChapterTime(chapters[i].startSec, false)}) 未遞增（前一段為 ${formatChapterTime(chapters[i - 1].startSec, false)}）。`,
+          });
+        }
+      }
+    }
+
+    const plainText = text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    const charCount = plainText.length;
+    if (charCount < 150) {
+      findings.push({ type: "warn", rule: "PODCAST_SHORT_SHOW_NOTES", msg: `單集簡介僅 ${charCount} 字，建議擴充重點摘要與來賓／延伸閱讀以提升搜尋曝光。` });
+    }
+
+    const urls = text.match(/https?:\/\/[^\s<>"')]+/gi) || [];
+    if (!urls.length) {
+      findings.push({ type: "warn", rule: "PODCAST_MISSING_CTA_LINK", msg: "簡介中未發現 https:// 外部連結，建議補上訂閱、社群或合作聯絡入口。" });
+    }
+    if (/<(?:p|br|div|span|strong|a)\b[^>]*>/i.test(text)) {
+      findings.push({ type: "warn", rule: "PODCAST_RAW_HTML_TAGS", msg: "偵測到未轉換的 HTML 標籤，貼往純文字平台（Spotify / YouTube）前建議先清理。" });
+    }
+    if (/(?:待補|TODO|TBD|Lorem\s+ipsum)/i.test(plainText)) {
+      findings.push({ type: "err", rule: "PODCAST_PLACEHOLDER_TEXT", msg: "簡介中殘留「待補 / TODO / TBD / Lorem ipsum」未完成字樣。" });
+    }
+
+    const useHours = chapters.some((c) => c.startSec >= 3600);
+    const cleanShowNotes = chapters.length
+      ? chapters.map((c) => `${formatChapterTime(c.startSec, useHours)} ${c.title}`).join("\n")
+      : "";
+    const chaptersJson = chapters.length
+      ? JSON.stringify({
+        version: "1.2.0",
+        chapters: chapters.map((c) => ({ startTime: c.startSec, title: c.title })),
+      }, null, 2)
+      : "";
+
+    const errorCount = findings.filter((f) => f.type === "err").length;
+    const warningCount = findings.filter((f) => f.type === "warn").length;
+    return {
+      charCount,
+      chapterCount: chapters.length,
+      linkCount: urls.length,
+      errorCount,
+      warningCount,
+      findings,
+      cleanShowNotes,
+      chaptersJson,
+    };
+  }
+
   function formatAuditReport(toolKey, result) {
     if (!result || !Array.isArray(result.findings)) return "";
     const titles = {
@@ -579,6 +699,7 @@
       web: "網頁 HTML 與聯絡連結快檢",
       food: "台灣食品標示與文案快檢",
       csv: "CSV / TSV 表格品質檢查",
+      podcast: "Podcast 時間軸與 Show Notes 快檢",
     };
     const label = titles[toolKey] || "線上品檢結果";
     const lines = [`【Vesper Alina｜${label}報告】`];
@@ -590,6 +711,8 @@
       lines.push(`統計：偵測過敏原 ${result.detectedAllergens.length} 類｜高風險 ${result.highCount}｜待確認 ${result.medCount}`);
     } else if (toolKey === "csv") {
       lines.push(`統計：輸入 ${result.inputRows} 列 → 清洗保留 ${result.cleanedRows} 列｜重複 ${result.duplicates}｜標記項 ${result.findings.length}`);
+    } else if (toolKey === "podcast") {
+      lines.push(`統計：字數 ${result.charCount}｜章節時間軸 ${result.chapterCount} 段｜連結 ${result.linkCount}｜錯誤 ${result.errorCount}｜提醒 ${result.warningCount}`);
     }
     if (!result.findings.length) {
       lines.push("結果：PASS（未偵測到常見異常項）");
@@ -672,6 +795,7 @@
     auditSubtitles,
     auditFoodCopy,
     auditWebHtml,
+    auditPodcastNotes,
     formatAuditReport,
     buildBookmarkletCode,
   };
