@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Podcast 單集交付與雙語字幕品檢示範｜Vesper Alina</title>
+<meta name="description" content="Podcast Show Notes 章節時間軸檢核、Podcasting 2.0 chapters.json v1.2.0、SRT/WebVTT 字幕體檢與專有名詞時間碼覆核表公開交付示範。" />
+<style>
+  :root { --bg:#0b0f17; --card:#121927; --card2:#182235; --muted:#9aa9c2; --text:#e8eef8; --border:#26344d; --high:#fc8181; --med:#f6ad55; --low:#7aa2ff; --accent:#4fd1c5; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Microsoft JhengHei","PingFang TC",system-ui,sans-serif; background:var(--bg); color:var(--text); line-height:1.6; }
+  .wrap { max-width:1160px; margin:0 auto; padding:28px 20px 60px; }
+  a { color:var(--accent); text-decoration:none; }
+  a:hover { text-decoration:underline; }
+  header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:12px; border-bottom:1px solid var(--border); padding-bottom:16px; }
+  h1 { margin:0; font-size:1.5rem; }
+  .meta { color:var(--muted); font-size:0.9rem; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:20px 0; }
+  .kpi { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px 16px; }
+  .kpi .label { color:var(--muted); font-size:0.82rem; }
+  .kpi .val { font-size:1.5rem; font-weight:700; margin-top:4px; }
+  .kpi.high .val { color:var(--high); } .kpi.med .val { color:var(--med); } .kpi.low .val { color:var(--low); }
+  .controls { display:flex; flex-wrap:wrap; gap:10px; margin:18px 0; align-items:center; }
+  button.chip { background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:999px; padding:6px 14px; cursor:pointer; font-size:0.88rem; }
+  button.chip.active { background:var(--accent); color:#06131a; border-color:var(--accent); font-weight:700; }
+  input.search { flex:1; min-width:min(220px,100%); background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px 12px; font-size:0.92rem; }
+  .table-scroll { max-width:100%; overflow-x:auto; border-radius:12px; margin-bottom:24px; }
+  table { width:100%; border-collapse:collapse; background:var(--card); font-size:0.9rem; }
+  th, td { padding:10px 12px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }
+  th { background:var(--card2); color:#cbd5e1; font-weight:600; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:6px; font-size:0.78rem; font-weight:700; }
+  .badge.HIGH { background:rgba(252,129,129,.2); color:#fca5a5; }
+  .badge.MEDIUM { background:rgba(246,173,85,.2); color:#fcd34d; }
+  .badge.LOW { background:rgba(122,162,255,.2); color:#bfdbfe; }
+  code { background:#080c13; padding:2px 6px; border-radius:4px; font-size:0.84rem; }
+  pre { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px; overflow:auto; font-size:0.84rem; }
+  .limits { margin-top:24px; background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px 20px; }
+  .limits ul { margin:8px 0 0; padding-left:20px; color:var(--muted); }
+  .cta-bar { margin-top:16px; display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+  .btn { display:inline-block; padding:9px 15px; border-radius:10px; border:1px solid var(--border); background:var(--card2); color:var(--text); font-weight:600; font-size:0.9rem; }
+  .btn-primary { background:var(--accent); color:#06131a; border-color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p style="display:flex;gap:14px;flex-wrap:wrap;">
+    <a href="./#demos">← 返回服務總覽</a> ·
+    <a href="./?tab=podcast#tool">線上免費檢查 Show Notes →</a> ·
+    <a href="./vesper_podcast_qa.py" download="vesper_podcast_qa.py">免費下載單檔 Python CLI (MIT) →</a>
+  </p>
+  <header>
+    <div>
+      <h1>Podcast 單集交付與雙語字幕品檢報告｜合成示範單集</h1>
+      <div class="meta">VESPER Alina Podcast Delivery Kit v1.0 ・ 內部合成示範（非已成交客戶實績） ・ 模擬時長：28m 10s</div>
+    </div>
+    <div class="meta">Podcasting 2.0 v1.2.0 + YouTube + SRT/VTT + Excel</div>
+  </header>
+
+  <section class="kpis">
+    <div class="kpi"><div class="label">章節數 (Chapters)</div><div class="val">4</div></div>
+    <div class="kpi"><div class="label">交付輸出檔</div><div class="val">6 項</div></div>
+    <div class="kpi high"><div class="label">HIGH 優先修正</div><div class="val">2</div></div>
+    <div class="kpi med"><div class="label">MEDIUM 提醒</div><div class="val">2</div></div>
+    <div class="kpi low"><div class="label">專有名詞覆核表</div><div class="val">4 項</div></div>
+  </section>
+
+  <h2>1. 自動抓出的常見上架前異常（互動篩選）</h2>
+  <section class="controls">
+    <button class="chip active" data-sev="ALL">全部 (5)</button>
+    <button class="chip" data-sev="HIGH">HIGH (2)</button>
+    <button class="chip" data-sev="MEDIUM">MEDIUM (2)</button>
+    <button class="chip" data-sev="LOW">LOW (1)</button>
+    <input id="q" class="search" type="search" placeholder="搜尋規則、位置或摘錄…" />
+  </section>
+  <div class="table-scroll" role="region" aria-label="Podcast 檢核明細" tabindex="0">
+    <table>
+      <thead><tr><th>來源</th><th>嚴重度</th><th>規則碼</th><th>位置</th><th>問題摘錄</th><th>建議修正</th></tr></thead>
+      <tbody id="qaRows"></tbody>
+    </table>
+  </div>
+
+  <h2>2. 專有名詞與數字時間碼覆核表（同步交付可篩選 Excel）</h2>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>時間點</th><th>句號</th><th>候選詞彙</th><th>類別</th><th>原文摘錄</th><th>主持人覆核狀態</th></tr></thead>
+      <tbody id="termRows"></tbody>
+    </table>
+  </div>
+
+  <h2>3. 同步產出：Podcasting 2.0 chapters.json v1.2.0 與 YouTube 時間軸</h2>
+  <pre>{
+  "version": "1.2.0",
+  "chapters": [
+    { "startTime": 0, "title": "開場與本週聽眾來信" },
+    { "startTime": 195, "title": "為什麼逐字稿沒有標註專有名詞會掉搜尋流量" },
+    { "startTime": 740, "title": "Podcasting 2.0 chapters.json 與各平台差異" },
+    { "startTime": 1310, "title": "重點總結與下週預告" }
+  ]
+}</pre>
+
+  <section class="limits">
+    <h2>誠實能力邊界與 24 小時試單範圍</h2>
+    <ul>
+      <li>本頁為內部合成測試資料之交付格式示範，非已成交客戶實績；專有名詞與來賓頭銜之最終定稿權歸節目主持人。</li>
+      <li>試單（NT$800 / USD 25）交付包含：Apple/Spotify/Firstory Show Notes 純文字版、YouTube 規格時間軸、Podcasting 2.0 <code>chapters.json</code>、UTF-8 <code>.srt/.vtt</code> 與專有名詞時間碼 Excel 覆核表。</li>
+      <li>Podcasting 2.0 章節需於支援該標準的代管後台或 RSS <code>&lt;podcast:chapters&gt;</code> 欄位匯入；不含背景降噪、分軌混音與付費配樂。</li>
+    </ul>
+    <div class="cta-bar">
+      <a class="btn btn-primary" href="./?tab=podcast#tool">立即免費貼上 Show Notes 檢查</a>
+      <a class="btn" href="https://mail.google.com/mail/?view=cm&fs=1&to=trytogetmoney53@gmail.com&su=Podcast%20%E6%99%82%E9%96%93%E8%BB%B8%E8%88%87%E9%80%90%E5%AD%97%E7%A8%BF%E8%A9%A6%E5%96%AE%E8%A9%A2%E5%95%8F" target="_blank" rel="noopener">預約單集試單 (NT$800 / Gmail 填單)</a>
+      <a class="btn" href="./vesper_podcast_qa.py" download="vesper_podcast_qa.py">下載離線 CLI 工具 (.py)</a>
+    </div>
+  </section>
+</div>
+<script>
+const FINDINGS = [
+  {"source":"Show Notes","severity":"HIGH","rule":"MISSING_ZERO_START","location":"L1","excerpt":"00:15 開場（缺少 00:00 起點）","suggestion":"YouTube 與 Podcast 章節須從 00:00 開始，否則自動章節不會生效。"},
+  {"source":"字幕 SRT/VTT","severity":"HIGH","rule":"NEGATIVE_GAP_OVERLAP","location":"#42 (00:12:20,400)","excerpt":"與前一句重疊 0.350 秒","suggestion":"調整結束時間碼避免雙字幕閃爍或播放器只顯示單行。"},
+  {"source":"Show Notes","severity":"MEDIUM","rule":"RAW_HTML_TAGS","location":"Show Notes 全文","excerpt":"<p>, <br>, <strong>","suggestion":"轉為純文字後再貼入 Firstory / SoundOn / Apple / Spotify，避免顯示原始碼。"},
+  {"source":"字幕 SRT/VTT","severity":"MEDIUM","rule":"HIGH_READING_SPEED","location":"#88 (00:21:50,100)","excerpt":"23.4 字/秒｜本段包含專有名詞與快速口播","suggestion":"拆為兩張字幕卡或精簡冗詞以符合手機閱讀節奏。"},
+  {"source":"字幕 SRT/VTT","severity":"LOW","rule":"ORPHAN_LEADING_PUNCT","location":"#91 (00:22:08,000)","excerpt":"，所以 Podcasting 2.0 可以直接載入","suggestion":"將行首逗號移至上一行句尾。"}
+];
+const TERMS = [
+  {"timestamp":"03:15","cue_index":"19","term":"Podcasting 2.0","kind":"英文專名／縮寫","context":"Podcasting 2.0 支援 JSON 格式章節檔與文字稿標籤。","status":"待確認"},
+  {"timestamp":"12:20","cue_index":"42","term":"OpenAI Whisper","kind":"英文專名／縮寫","context":"即使先用 OpenAI Whisper 跑初版，人名還是常聽錯。","status":"待確認"},
+  {"timestamp":"16:48","cue_index":"64","term":"Firstory / SoundOn","kind":"英文專名／縮寫","context":"貼到 Firstory / SoundOn 前記得把 HTML 標籤清乾淨。","status":"待確認"},
+  {"timestamp":"21:50","cue_index":"88","term":"72%","kind":"數字／單位數據","context":"實測把時間軸補齊後，單集跳轉互動提升數據達 72%（範例數字）。","status":"待確認"}
+];
+let sev = 'ALL';
+const qaBody = document.getElementById('qaRows');
+const termBody = document.getElementById('termRows');
+const qInput = document.getElementById('q');
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function render() {
+  const q = qInput.value.trim().toLowerCase();
+  const list = FINDINGS.filter(f => (sev === 'ALL' || f.severity === sev) && (!q || [f.source,f.rule,f.location,f.excerpt,f.suggestion].join(' ').toLowerCase().includes(q)));
+  qaBody.innerHTML = list.map(f => `<tr><td>${esc(f.source)}</td><td><span class="badge ${esc(f.severity)}">${esc(f.severity)}</span></td><td><code>${esc(f.rule)}</code></td><td><code>${esc(f.location)}</code></td><td>${esc(f.excerpt)}</td><td>${esc(f.suggestion)}</td></tr>`).join('');
+}
+termBody.innerHTML = TERMS.map(t => `<tr><td><code>${esc(t.timestamp)}</code></td><td>#${esc(t.cue_index)}</td><td><strong>${esc(t.term)}</strong></td><td>${esc(t.kind)}</td><td>${esc(t.context)}</td><td><span class="badge LOW">${esc(t.status)}</span></td></tr>`).join('');
+document.querySelectorAll('button.chip').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('button.chip').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  sev = b.dataset.sev;
+  render();
+}));
+qInput.addEventListener('input', render);
+render();
+</script>
+</body>
+</html>

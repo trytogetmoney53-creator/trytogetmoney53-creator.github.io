@@ -13,6 +13,12 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://trytogetmoney53-creator.github.io/podcast-sample.html</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://trytogetmoney53-creator.github.io/podcast-chapters-sample.json</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
