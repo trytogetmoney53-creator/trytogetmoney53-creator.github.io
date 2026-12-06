@@ -194,9 +194,10 @@
 
       <!-- Panel 1: Subtitle QA -->
       <div class="tool-box" id="panel-sub">
-        <textarea id="subInput" aria-label="Subtitle input" placeholder="貼上 SRT 或 WebVTT 字幕內容，或點選「載入雙語測試字幕」..."></textarea>
+        <textarea id="subInput" aria-label="Subtitle input" placeholder="貼上 SRT 或 WebVTT 字幕內容，或直接上傳 .srt / .vtt 檔案、點選「載入雙語測試字幕」..."></textarea>
         <div class="tool-actions">
           <button class="btn btn-primary" id="runSubBtn" type="button" data-zh="執行字幕體檢" data-en="Audit Subtitles">執行字幕體檢</button>
+          <label class="btn" style="cursor:pointer;"><span data-zh="上傳 .srt / .vtt" data-en="Upload .srt/.vtt">上傳 .srt / .vtt</span><input id="subFileInput" type="file" accept=".srt,.vtt,.txt" class="hidden" /></label>
           <button class="btn" id="loadSubSampleBtn" type="button" data-zh="載入雙語測試字幕" data-en="Load Sample SRT">載入雙語測試字幕</button>
           <button class="btn" id="copySubReportBtn" type="button" disabled data-zh="複製體檢報告" data-en="Copy Report">複製體檢報告</button>
           <button class="btn" id="dlSrtBtn" type="button" disabled data-zh="匯出整理後 .srt" data-en="Download .srt">匯出整理後 .srt</button>
@@ -208,14 +209,26 @@
           <div class="stat"><div class="stat-num" id="subWarn" style="color:var(--warn)">-</div><div class="stat-label" data-zh="語速／斷行提醒" data-en="Warnings">語速／斷行提醒</div></div>
           <div class="stat"><div class="stat-num" id="subCps">-</div><div class="stat-label" data-zh="最高字速 (字/秒)" data-en="Peak CPS">最高字速 (字/秒)</div></div>
         </div>
-        <div class="findings" id="subFindings" data-zh="點選「載入雙語測試字幕」即可檢查時間碼重疊、單卡停留過短、超過兩行及行首孤立標點。" data-en="Click 'Load Sample SRT' to inspect overlaps, reading speed, line width, and VTT conversion.">點選「載入雙語測試字幕」即可檢查時間碼重疊、單卡停留過短、超過兩行及行首孤立標點。</div>
+        <div class="findings" id="subFindings" data-zh="點選「載入雙語測試字幕」或上傳檔案即可檢查時間碼重疊、單卡停留過短、超過兩行及行首孤立標點。" data-en="Click 'Load Sample SRT' or upload a file to inspect overlaps, reading speed, line width, and VTT conversion.">點選「載入雙語測試字幕」或上傳檔案即可檢查時間碼重疊、單卡停留過短、超過兩行及行首孤立標點。</div>
       </div>
 
       <!-- Panel 2: Web HTML & Contact Link QA -->
       <div class="tool-box hidden" id="panel-web">
-        <textarea id="webInput" aria-label="Web HTML input" placeholder="貼上網頁原始 HTML 片段（Ctrl+U 複製頁面原始碼），檢查空白 tel:/mailto:、# 死連結、缺少 viewport 與圖片混合內容..."></textarea>
+        <div class="notice" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div>
+            <strong data-zh="免貼原始碼｜一鍵網頁快檢小書籤：" data-en="No Ctrl+U Needed · 1-Click Live Page Bookmarklet:">免貼原始碼｜一鍵網頁快檢小書籤：</strong>
+            <span data-zh="將右側按鈕拖到瀏覽器書籤列，打開自家官網點一下即可即時掃描電話/信箱錯配、破圖與 Lorem ipsum 假文。" data-en="Drag the button to your bookmarks bar, then click it on any live webpage to scan broken contacts, images, and Lorem ipsum placeholders.">將右側按鈕拖到瀏覽器書籤列，打開自家官網點一下即可即時掃描電話/信箱錯配、破圖與 Lorem ipsum 假文。</span>
+            <span id="bookmarkletStatus" style="margin-left:8px;color:var(--accent);"></span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a id="bookmarkletLink" class="btn btn-primary" href="#panel-web" data-zh="📌 Vesper 網頁快檢" data-en="📌 Vesper Page QA">📌 Vesper 網頁快檢</a>
+            <button class="btn" id="copyBookmarkletBtn" type="button" data-zh="複製書籤碼" data-en="Copy Bookmarklet">複製書籤碼</button>
+          </div>
+        </div>
+        <textarea id="webInput" aria-label="Web HTML input" placeholder="貼上網頁原始 HTML 片段（Ctrl+U 複製頁面原始碼）或上傳 .html 檔案，檢查空白／分號 tel:/mailto:、聯絡錯配、www.www.、Lorem ipsum 與缺少 viewport..."></textarea>
         <div class="tool-actions">
           <button class="btn btn-primary" id="runWebBtn" type="button" data-zh="執行網頁體檢" data-en="Audit HTML &amp; Links">執行網頁體檢</button>
+          <label class="btn" style="cursor:pointer;"><span data-zh="上傳 .html 檔" data-en="Upload .html">上傳 .html 檔</span><input id="webFileInput" type="file" accept=".html,.htm,.txt" class="hidden" /></label>
           <button class="btn" id="loadWebSampleBtn" type="button" data-zh="載入問題 HTML 範例" data-en="Load Sample HTML">載入問題 HTML 範例</button>
           <button class="btn" id="copyWebReportBtn" type="button" disabled data-zh="複製體檢報告" data-en="Copy Report">複製體檢報告</button>
         </div>
@@ -224,14 +237,15 @@
           <div class="stat"><div class="stat-num" id="webErr" style="color:var(--danger)">-</div><div class="stat-label" data-zh="致命／空白連結" data-en="Errors">致命／空白連結</div></div>
           <div class="stat"><div class="stat-num" id="webWarn" style="color:var(--warn)">-</div><div class="stat-label" data-zh="SEO／無障礙提醒" data-en="Warnings">SEO／無障礙提醒</div></div>
         </div>
-        <div class="findings" id="webFindings" data-zh="可一鍵檢查空白撥號／寄信連結 (tel: / mailto:)、缺少 viewport 導致手機版縮放異常、http:// 混合內容及缺失 alt 文字。" data-en="Checks empty tel:/mailto: links, missing mobile viewport meta, mixed-content http:// assets, and missing image alt attributes.">可一鍵檢查空白撥號／寄信連結 (tel: / mailto:)、缺少 viewport 導致手機版縮放異常、http:// 混合內容及缺失 alt 文字。</div>
+        <div class="findings" id="webFindings" data-zh="可一鍵檢查空白／分號撥號與寄信連結 (tel: / mailto:)、聯絡文字與目標不符、www.www. 破圖、Lorem ipsum 假文、缺少 viewport 及缺失 alt 文字。" data-en="Checks empty/malformed tel:/mailto: links, contact text mismatches, www.www. typos, Lorem ipsum leftovers, missing mobile viewport meta, and missing image alt attributes.">可一鍵檢查空白／分號撥號與寄信連結 (tel: / mailto:)、聯絡文字與目標不符、www.www. 破圖、Lorem ipsum 假文、缺少 viewport 及缺失 alt 文字。</div>
       </div>
 
       <!-- Panel 3: Food Label & Product Copy QA -->
       <div class="tool-box hidden" id="panel-food">
-        <textarea id="foodInput" aria-label="Food copy input" placeholder="貼上食品商品頁的成分、過敏原醒語、食品業者登錄字號與營養標示文字..."></textarea>
+        <textarea id="foodInput" aria-label="Food copy input" placeholder="貼上或上傳食品商品頁的成分、過敏原醒語、食品業者登錄字號與營養標示文字..."></textarea>
         <div class="tool-actions">
           <button class="btn btn-primary" id="runFoodBtn" type="button" data-zh="執行標示與文案檢查" data-en="Check Food Copy">執行標示與文案檢查</button>
+          <label class="btn" style="cursor:pointer;"><span data-zh="上傳文字檔" data-en="Upload .txt">上傳文字檔</span><input id="foodFileInput" type="file" accept=".txt,.html,.htm" class="hidden" /></label>
           <button class="btn" id="loadFoodSampleBtn" type="button" data-zh="載入合成缺陷範例" data-en="Load Sample Copy">載入合成缺陷範例</button>
           <button class="btn" id="copyFoodReportBtn" type="button" disabled data-zh="複製體檢報告" data-en="Copy Report">複製體檢報告</button>
         </div>
@@ -243,11 +257,12 @@
         <div class="findings" id="foodFindings" data-zh="可偵測 9 大類常見法定過敏原漏標、造字區亂碼、糖＞碳水／飽和脂肪＞脂肪數學異常、以及 16 碼登錄字號格式。" data-en="Detects missing statutory allergens, PUA garbled chars, nutrition math errors, and registration ID format.">可偵測 9 大類常見法定過敏原漏標、造字區亂碼、糖＞碳水／飽和脂肪＞脂肪數學異常、以及 16 碼登錄字號格式。</div>
       </div>
 
-      <!-- Panel 3: CSV Auditor -->
+      <!-- Panel 4: CSV Auditor -->
       <div class="tool-box hidden" id="panel-csv">
-        <textarea id="csvInput" aria-label="CSV input" placeholder="貼上 CSV / TSV 資料或點選「載入合成範例」..."></textarea>
+        <textarea id="csvInput" aria-label="CSV input" placeholder="貼上或上傳 CSV / TSV 資料，或點選「載入合成範例」..."></textarea>
         <div class="tool-actions">
           <button class="btn btn-primary" id="runAuditBtn" type="button" data-zh="執行品質檢查與清洗" data-en="Run Audit &amp; Clean">執行品質檢查與清洗</button>
+          <label class="btn" style="cursor:pointer;"><span data-zh="上傳 .csv / .tsv" data-en="Upload .csv/.tsv">上傳 .csv / .tsv</span><input id="csvFileInput" type="file" accept=".csv,.tsv,.txt" class="hidden" /></label>
           <button class="btn" id="loadSampleBtn" type="button" data-zh="載入合成範例" data-en="Load Synthetic Sample">載入合成範例</button>
           <button class="btn" id="copyCsvReportBtn" type="button" disabled data-zh="複製體檢報告" data-en="Copy Report">複製體檢報告</button>
           <button class="btn" id="downloadBtn" type="button" disabled data-zh="下載清洗後 CSV" data-en="Download Cleaned CSV">下載清洗後 CSV</button>
@@ -275,7 +290,10 @@
             <li data-zh="保留修前基線，附手機與桌面實測前後對照及還原步驟" data-en="Includes baseline backup, desktop/mobile verification, and rollback steps">保留修前基線，附手機與桌面實測前後對照及還原步驟</li>
             <li data-zh="不含整站搬家、金流會員或包月維運" data-en="Excludes full migrations, payment gateways, or ongoing retainers">不含整站搬家、金流會員或包月維運</li>
           </ul>
-          <a class="btn btn-primary" href="mailto:trytogetmoney53@gmail.com?subject=%E7%B6%B2%E7%AB%99%E5%96%AE%E9%A0%81%E5%B0%8F%E4%BF%AE%E8%A9%A6%E5%96%AE%E8%A9%A2%E5%95%8F&body=%E6%82%A8%E5%A5%BD%20Vesper%20Alina%EF%BC%9A%0A1.%20%E9%9C%80%E4%BF%AE%E6%AD%A3%E7%B6%B2%E5%9D%80%EF%BC%9A%0A2.%20%E7%9B%AE%E5%89%8D%E7%95%B0%E5%B8%B8%E8%88%87%E6%9C%9F%E6%9C%9B%E7%B5%90%E6%9E%9C%EF%BC%9A%0A3.%20%E6%9C%9F%E6%9C%9B%E4%BA%A4%E6%9C%9F%E8%88%87%E9%A9%97%E6%94%B6%E5%BE%8C%E5%8F%B0%E5%B9%A3%E5%8C%AF%E6%AC%BE%E6%97%A5%EF%BC%9A" data-zh="詢問單頁小修" data-en="Inquire Site Fix">詢問單頁小修</a>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a class="btn btn-primary" href="mailto:trytogetmoney53@gmail.com?subject=%E7%B6%B2%E7%AB%99%E5%96%AE%E9%A0%81%E5%B0%8F%E4%BF%AE%E8%A9%A6%E5%96%AE%E8%A9%A2%E5%95%8F&body=%E6%82%A8%E5%A5%BD%20Vesper%20Alina%EF%BC%9A%0A1.%20%E9%9C%80%E4%BF%AE%E6%AD%A3%E7%B6%B2%E5%9D%80%EF%BC%9A%0A2.%20%E7%9B%AE%E5%89%8D%E7%95%B0%E5%B8%B8%E8%88%87%E6%9C%9F%E6%9C%9B%E7%B5%90%E6%9E%9C%EF%BC%9A%0A3.%20%E6%9C%9F%E6%9C%9B%E4%BA%A4%E6%9C%9F%E8%88%87%E9%A9%97%E6%94%B6%E5%BE%8C%E5%8F%B0%E5%B9%A3%E5%8C%AF%E6%AC%BE%E6%97%A5%EF%BC%9A" data-zh="詢問單頁小修" data-en="Inquire Site Fix">詢問單頁小修</a>
+            <a class="btn" href="https://mail.google.com/mail/?view=cm&fs=1&to=trytogetmoney53@gmail.com&su=%E7%B6%B2%E7%AB%99%E5%96%AE%E9%A0%81%E5%B0%8F%E4%BF%AE%E8%A9%A6%E5%96%AE%E8%A9%A2%E5%95%8F" target="_blank" rel="noopener" data-zh="Gmail 填單" data-en="Gmail Web">Gmail 填單</a>
+          </div>
         </div>
 
         <div class="card">
@@ -287,7 +305,10 @@
             <li data-zh="交付 UTF-8 .srt / .vtt 與無法從音訊確認的疑點時間碼清單" data-en="Delivered as UTF-8 .srt/.vtt + unresolved term timestamp list">交付 UTF-8 .srt / .vtt 與無法從音訊確認的疑點時間碼清單</li>
             <li data-zh="格式通過瀏覽器原生播放器驗證" data-en="Playback-checked against browser native WebVTT/SRT tracking">格式通過瀏覽器原生播放器驗證</li>
           </ul>
-          <a class="btn btn-primary" href="mailto:trytogetmoney53@gmail.com?subject=%E5%AD%97%E5%B9%95%E6%A0%A1%E5%B0%8D%E8%A9%A6%E5%96%AE%E8%A9%A2%E5%95%8F&body=%E6%82%A8%E5%A5%BD%20Vesper%20Alina%EF%BC%9A%0A1.%20%E5%BD%B1%E7%89%87%E9%95%B7%E5%BA%A6%E8%88%87%E8%AA%9E%E8%A8%80%EF%BC%9A%0A2.%20%E6%98%AF%E5%90%A6%E5%B7%B2%E6%9C%89%E5%88%9D%E7%89%88%E9%80%90%E5%AD%97%E7%A8%BF%20/%20SRT%EF%BC%9A%0A3.%20%E6%9C%9F%E6%9C%9B%E4%BA%A4%E6%9C%9F%E8%88%87%E4%BB%98%E6%AC%BE%E6%97%A5%EF%BC%9A" data-zh="詢問字幕試單" data-en="Inquire Subtitle QA">詢問字幕試單</a>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a class="btn btn-primary" href="mailto:trytogetmoney53@gmail.com?subject=%E5%AD%97%E5%B9%95%E6%A0%A1%E5%B0%8D%E8%A9%A6%E5%96%AE%E8%A9%A2%E5%95%8F&body=%E6%82%A8%E5%A5%BD%20Vesper%20Alina%EF%BC%9A%0A1.%20%E5%BD%B1%E7%89%87%E9%95%B7%E5%BA%A6%E8%88%87%E8%AA%9E%E8%A8%80%EF%BC%9A%0A2.%20%E6%98%AF%E5%90%A6%E5%B7%B2%E6%9C%89%E5%88%9D%E7%89%88%E9%80%90%E5%AD%97%E7%A8%BF%20/%20SRT%EF%BC%9A%0A3.%20%E6%9C%9F%E6%9C%9B%E4%BA%A4%E6%9C%9F%E8%88%87%E4%BB%98%E6%AC%BE%E6%97%A5%EF%BC%9A" data-zh="詢問字幕試單" data-en="Inquire Subtitle QA">詢問字幕試單</a>
+            <a class="btn" href="https://mail.google.com/mail/?view=cm&fs=1&to=trytogetmoney53@gmail.com&su=%E5%AD%97%E5%B9%95%E6%A0%A1%E5%B0%8D%E8%A9%A6%E5%96%AE%E8%A9%A2%E5%95%8F" target="_blank" rel="noopener" data-zh="Gmail 填單" data-en="Gmail Web">Gmail 填單</a>
+          </div>
         </div>
 
         <div class="card">
@@ -299,7 +320,10 @@
             <li data-zh="24 小時內交付可篩選、可標註狀態的逐頁 Excel 稽核表" data-en="Delivered within 24h as a filterable Excel QA workbook">24 小時內交付可篩選、可標註狀態的逐頁 Excel 稽核表</li>
             <li data-zh="僅依貴方核定主檔比對，不擅改未確認商品規格" data-en="Audits strictly against approved master specs">僅依貴方核定主檔比對，不擅改未確認商品規格</li>
           </ul>
-          <a class="btn btn-primary" href="mailto:trytogetmoney53@gmail.com?subject=%E5%95%86%E5%93%81%E9%A0%81%E5%93%81%E6%AA%A2%E8%A9%A6%E5%96%AE%E8%A9%A2%E5%95%8F&body=%E6%82%A8%E5%A5%BD%20Vesper%20Alina%EF%BC%9A%0A1.%20%E5%AE%98%E7%B6%B2%E7%B6%B2%E5%9D%80%E8%88%87%E9%A0%81%E6%95%B8%E7%AF%84%E5%9C%8D%EF%BC%9A%0A2.%20%E9%87%8D%E9%BB%9E%E6%AA%A2%E6%9F%A5%E9%A0%85%E7%9B%AE%EF%BC%88404%E9%80%A3%E7%B5%90%20/%20%E9%A3%9F%E5%93%81%E6%A8%99%E7%A4%BA%20/%20%E8%A6%8F%E6%A0%BC%EF%BC%89%EF%BC%9A%0A3.%20%E6%9C%9F%E6%9C%9B%E4%BA%A4%E6%9C%9F%E8%88%87%E4%BB%98%E6%AC%BE%E6%97%A5%EF%BC%9A" data-zh="詢問商品頁品檢" data-en="Inquire Catalog QA">詢問商品頁品檢</a>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a class="btn btn-primary" href="mailto:trytogetmoney53@gmail.com?subject=%E5%95%86%E5%93%81%E9%A0%81%E5%93%81%E6%AA%A2%E8%A9%A6%E5%96%AE%E8%A9%A2%E5%95%8F&body=%E6%82%A8%E5%A5%BD%20Vesper%20Alina%EF%BC%9A%0A1.%20%E5%AE%98%E7%B6%B2%E7%B6%B2%E5%9D%80%E8%88%87%E9%A0%81%E6%95%B8%E7%AF%84%E5%9C%8D%EF%BC%9A%0A2.%20%E9%87%8D%E9%BB%9E%E6%AA%A2%E6%9F%A5%E9%A0%85%E7%9B%AE%EF%BC%88404%E9%80%A3%E7%B5%90%20/%20%E9%A3%9F%E5%93%81%E6%A8%99%E7%A4%BA%20/%20%E8%A6%8F%E6%A0%BC%EF%BC%89%EF%BC%9A%0A3.%20%E6%9C%9F%E6%9C%9B%E4%BA%A4%E6%9C%9F%E8%88%87%E4%BB%98%E6%AC%BE%E6%97%A5%EF%BC%9A" data-zh="詢問商品頁品檢" data-en="Inquire Catalog QA">詢問商品頁品檢</a>
+            <a class="btn" href="https://mail.google.com/mail/?view=cm&fs=1&to=trytogetmoney53@gmail.com&su=%E5%95%86%E5%93%81%E9%A0%81%E5%93%81%E6%AA%A2%E8%A9%A6%E5%96%AE%E8%A9%A2%E5%95%8F" target="_blank" rel="noopener" data-zh="Gmail 填單" data-en="Gmail Web">Gmail 填單</a>
+          </div>
         </div>
 
         <div class="card">
@@ -311,8 +335,15 @@
             <li data-zh="併發重送測試通過，附完整可重跑腳本與交接說明" data-en="Tested across concurrent retries with reproducible runbook">併發重送測試通過，附完整可重跑腳本與交接說明</li>
             <li data-zh="亦支援技術書稿（DOCX/Markdown/文字 PDF）發排前品檢" data-en="Also covers technical manuscript pre-layout QA (DOCX/MD/PDF)">亦支援技術書稿（DOCX/Markdown/文字 PDF）發排前品檢</li>
           </ul>
-          <a class="btn btn-primary" href="mailto:trytogetmoney53@gmail.com?subject=%E8%87%AA%E5%8B%95%E5%8C%96%E8%88%87%E8%B3%87%E6%96%99%E6%95%B4%E7%90%86%E8%A9%A6%E5%96%AE%E8%A9%A2%E5%95%8F&body=%E6%82%A8%E5%A5%BD%20Vesper%20Alina%EF%BC%9A%0A1.%20%E9%9C%80%E4%B8%B2%E6%8E%A5%E6%88%96%E6%B8%85%E6%B4%97%E7%9A%84%E8%B3%87%E6%96%99%E6%B5%81%EF%BC%9A%0A2.%20%E6%9C%9F%E6%9C%9B%E4%BA%A4%E4%BB%98%E5%BD%A2%E5%BC%8F%EF%BC%88Python%20/%20n8n%20/%20Excel%EF%BC%89%EF%BC%9A%0A3.%20%E6%9C%9F%E6%9C%9B%E4%BA%A4%E6%9C%9F%E8%88%87%E9%A0%90%E7%AE%97%EF%BC%9A" data-zh="詢問自動化試單" data-en="Inquire Automation">詢問自動化試單</a>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a class="btn btn-primary" href="mailto:trytogetmoney53@gmail.com?subject=%E8%87%AA%E5%8B%95%E5%8C%96%E8%88%87%E8%B3%87%E6%96%99%E6%95%B4%E7%90%86%E8%A9%A6%E5%96%AE%E8%A9%A2%E5%95%8F&body=%E6%82%A8%E5%A5%BD%20Vesper%20Alina%EF%BC%9A%0A1.%20%E9%9C%80%E4%B8%B2%E6%8E%A5%E6%88%96%E6%B8%85%E6%B4%97%E7%9A%84%E8%B3%87%E6%96%99%E6%B5%81%EF%BC%9A%0A2.%20%E6%9C%9F%E6%9C%9B%E4%BA%A4%E4%BB%98%E5%BD%A2%E5%BC%8F%EF%BC%88Python%20/%20n8n%20/%20Excel%EF%BC%89%EF%BC%9A%0A3.%20%E6%9C%9F%E6%9C%9B%E4%BA%A4%E6%9C%9F%E8%88%87%E9%A0%90%E7%AE%97%EF%BC%9A" data-zh="詢問自動化試單" data-en="Inquire Automation">詢問自動化試單</a>
+            <a class="btn" href="https://mail.google.com/mail/?view=cm&fs=1&to=trytogetmoney53@gmail.com&su=%E8%87%AA%E5%8B%95%E5%8C%96%E8%88%87%E8%B3%87%E6%96%99%E6%95%B4%E7%90%86%E8%A9%A6%E5%96%AE%E8%A9%A2%E5%95%8F" target="_blank" rel="noopener" data-zh="Gmail 填單" data-en="Gmail Web">Gmail 填單</a>
+          </div>
         </div>
+      </div>
+      <div class="notice" style="margin-top:16px;">
+        <strong data-zh="24 小時小額試單合作流程：" data-en="24-Hour Trial Workflow:">24 小時小額試單合作流程：</strong>
+        <span data-zh="① 寄送公開網址或少量去敏樣本 → ② 書面確認修正範圍、金額（NT$690–900 / US$25 起）與驗收方式 → ③ 交付前後對照報告／可還原修訂 → ④ 驗收確認後以國內台幣轉帳或約定合法方式結算。" data-en="1) Share a public URL or redacted sample → 2) Confirm written scope, trial fee (from US$25 / NT$690) & acceptance criteria → 3) Receive verifiable before/after output → 4) Settle via agreed lawful payment upon acceptance.">① 寄送公開網址或少量去敏樣本 → ② 書面確認修正範圍、金額（NT$690–900 / US$25 起）與驗收方式 → ③ 交付前後對照報告／可還原修訂 → ④ 驗收確認後以國內台幣轉帳或約定合法方式結算。</span>
       </div>
     </section>
 
@@ -648,6 +679,39 @@ For the first inquiry, share only a public URL or small redacted sample.</templa
       });
     }
     langButton.addEventListener("click", () => applyLanguage(lang === "zh" ? "en" : "zh"));
+
+    const bookmarkletCode = qa.buildBookmarkletCode();
+    const bookmarkletLink = document.getElementById("bookmarkletLink");
+    bookmarkletLink.href = bookmarkletCode;
+    document.getElementById("copyBookmarkletBtn").addEventListener("click", async () => {
+      const statusEl = document.getElementById("bookmarkletStatus");
+      try {
+        await navigator.clipboard.writeText(bookmarkletCode);
+        statusEl.textContent = lang === "zh" ? "已複製書籤碼（可貼入書籤網址）" : "Bookmarklet code copied";
+      } catch {
+        statusEl.textContent = lang === "zh" ? "請直接將按鈕拖曳至書籤列" : "Drag the button to your bookmarks bar";
+      }
+    });
+
+    function wireFileUpload(inputId, targetTextareaId, runner) {
+      const fileEl = document.getElementById(inputId);
+      if (!fileEl) return;
+      fileEl.addEventListener("change", () => {
+        const file = fileEl.files && fileEl.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          document.getElementById(targetTextareaId).value = String(reader.result || "");
+          runner();
+          fileEl.value = "";
+        };
+        reader.readAsText(file, "UTF-8");
+      });
+    }
+    wireFileUpload("subFileInput", "subInput", runSubAudit);
+    wireFileUpload("webFileInput", "webInput", runWebAudit);
+    wireFileUpload("foodFileInput", "foodInput", runFoodAudit);
+    wireFileUpload("csvFileInput", "csvInput", runCsvAudit);
 
     const initialParams = new URLSearchParams(window.location.search);
     const initialLang = initialParams.get("lang");
