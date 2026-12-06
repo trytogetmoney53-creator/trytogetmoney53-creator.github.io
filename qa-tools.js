@@ -473,10 +473,18 @@
         try {
           telTarget = decodeURIComponent(telTarget).trim();
         } catch {}
+        const telDigitsOnly = telTarget.replace(/\D/g, "");
+        const placeholderDigits = new Set(["0912345678", "0212345678", "0000000000", "12345678", "1234567890"]);
         const emailInText = visibleText.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
         const phonesInText = extractPhoneTokens(visibleText);
         if (emailInText && !phonesInText.length) {
           findings.push({ type: "err", rule: "LINK_CONTACT_MISMATCH", msg: `第 ${linkCount} 個聯絡連結顯示信箱 "${emailInText[0]}"，但實際目標為撥號 "${href}"。` });
+        } else if (!telDigitsOnly || placeholderDigits.has(telDigitsOnly) || /[A-Za-z]{2,}/.test(telTarget) || /^@/.test(telTarget)) {
+          findings.push({
+            type: "err",
+            rule: "BROKEN_TEL",
+            msg: `第 ${linkCount} 個電話連結無效或為範例假號 "${href}"，訪客點擊無法正確撥號。`,
+          });
         } else if (phonesInText.length === 1) {
           const textDigits = normalizePhoneDigits(phonesInText[0]);
           const hrefDigits = normalizePhoneDigits(telTarget);
@@ -485,25 +493,55 @@
           }
         }
       } else if (/^mailto:/i.test(href)) {
-        const mailTarget = href.slice(7).split("?")[0].trim();
+        const rawAfter = href.slice(7).trim();
+        const mailTarget = rawAfter.split("?")[0].trim();
+        const isShareIntent = !mailTarget && rawAfter.startsWith("?");
+        const mailParts = mailTarget ? mailTarget.split(",").map((p) => p.trim()) : [];
         const emailInText = visibleText.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
         const phonesInText = extractPhoneTokens(visibleText);
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mailTarget)) {
+        if (isShareIntent) {
+          // mailto:?subject=... share button intentionally leaves recipient empty
+        } else if (phonesInText.length && !emailInText && !mailParts.every((p) => /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(p))) {
           findings.push({
             type: "err",
             rule: "LINK_CONTACT_MISMATCH",
-            msg: `第 ${linkCount} 個郵件連結 mailto: 指向無效目標 "${mailTarget}"${phonesInText.length ? `（顯示文字為電話 "${phonesInText[0].trim()}"）` : ""}。`,
+            msg: `第 ${linkCount} 個郵件連結 mailto: 指向無效目標 "${mailTarget}"（顯示文字為電話 "${phonesInText[0].trim()}"）。`,
+          });
+        } else if (
+          !mailTarget
+          || mailTarget.includes(";")
+          || mailTarget.includes(" ")
+          || /%20/i.test(mailTarget)
+          || !mailParts.every((p) => /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(p))
+        ) {
+          findings.push({
+            type: "err",
+            rule: "BROKEN_MAILTO",
+            msg: `第 ${linkCount} 個郵件連結 mailto: 目標格式異常 "${mailTarget}"（例如含分號、空白或無效信箱），點擊將無法寄信。`,
           });
         } else if (phonesInText.length && !emailInText) {
           findings.push({ type: "err", rule: "LINK_CONTACT_MISMATCH", msg: `第 ${linkCount} 個聯絡連結顯示電話 "${phonesInText[0].trim()}"，但實際目標為郵件 "${href}"。` });
-        } else if (emailInText && emailInText[0].toLowerCase() !== mailTarget.toLowerCase()) {
+        } else if (emailInText && !mailParts.some((p) => p.toLowerCase() === emailInText[0].toLowerCase())) {
           findings.push({ type: "err", rule: "LINK_CONTACT_MISMATCH", msg: `第 ${linkCount} 個郵件連結顯示信箱 "${emailInText[0]}"，但實際寄信目標為 "${mailTarget}"。` });
         }
       } else if (/^https?:\/\/www\.www\./i.test(href)) {
         findings.push({ type: "err", rule: "URL_DOUBLE_WWW_TYPO", msg: `第 ${linkCount} 個連結網址誤植重複「www.www.」子網域，點擊將無法連線：${href.slice(0, 70)}` });
+      } else if (/^https?:\/[^/]/i.test(href)) {
+        findings.push({ type: "err", rule: "MALFORMED_URL_SCHEME", msg: `第 ${linkCount} 個連結網址缺少雙斜線「//」協定格式，點擊將無法連線：${href.slice(0, 70)}` });
       } else if (/^http:\/\//i.test(href) && !/^http:\/\/(?:localhost|127\.0\.0\.1|example\.com)/i.test(href)) {
         findings.push({ type: "warn", rule: "LINK_INSECURE_HTTP", msg: `第 ${linkCount} 個外部連結使用未加密 http://（建議確認是否支援 https://）：${href.slice(0, 60)}` });
       }
+    }
+
+    const visibleBodyText = bodyScanHtml.replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
+    if (/\bLorem\s+ipsum\b/i.test(visibleBodyText)) {
+      findings.push({ type: "err", rule: "LOREM_IPSUM", msg: "頁面內文殘留「Lorem ipsum」佈景預設假文，影響專業度與搜尋信任。" });
+    }
+    if (/\b(?:example@email\.com|user@domain\.com|abc123@gmail\.com|test@test\.com|your@email\.com)\b/i.test(visibleBodyText)) {
+      findings.push({ type: "err", rule: "PLACEHOLDER_CONTACT_COPY", msg: "頁面內文殘留預設範例信箱（如 example@email.com）。" });
+    }
+    if (/(?:Just another WordPress site|另一個\s*WordPress\s*網站)/i.test(visibleBodyText)) {
+      findings.push({ type: "warn", rule: "WP_DEFAULT_TAGLINE", msg: "頁面殘留 WordPress 預設副標題「另一個 WordPress 網站 / Just another WordPress site」。" });
     }
 
     const imgRegex = /<img\b([^>]*)>/gi;
@@ -517,6 +555,8 @@
       const srcMatch = attrs.match(/\bsrc\s*=\s*["']([^"']*)["']/i);
       if (srcMatch && /^https?:\/\/www\.www\./i.test(srcMatch[1])) {
         findings.push({ type: "err", rule: "URL_DOUBLE_WWW_TYPO", msg: `第 ${imgIdx} 張圖片網址誤植重複「www.www.」子網域，將導致破圖：${srcMatch[1].slice(0, 70)}` });
+      } else if (srcMatch && /^https?:\/[^/]/i.test(srcMatch[1])) {
+        findings.push({ type: "err", rule: "MALFORMED_URL_SCHEME", msg: `第 ${imgIdx} 張圖片網址協定缺少「//」，將導致破圖：${srcMatch[1].slice(0, 70)}` });
       } else if (srcMatch && /^http:\/\//i.test(srcMatch[1]) && !/^http:\/\/(?:localhost|127\.0\.0\.1|example\.com)/i.test(srcMatch[1])) {
         findings.push({ type: "err", rule: "IMG_MIXED_CONTENT", msg: `第 ${imgIdx} 張圖片使用 http:// 混合內容，HTTPS 網站可能無法顯示。` });
       }
@@ -566,6 +606,62 @@
     return lines.join("\n");
   }
 
+  function buildBookmarkletCode() {
+    const fn = function () {
+      var id = "vesper-qa-overlay";
+      var old = document.getElementById(id);
+      if (old) old.remove();
+      var errs = [];
+      var warns = [];
+      if (!document.querySelector('meta[name="viewport"]')) errs.push("缺少 mobile viewport meta");
+      if (!document.title || !document.title.trim()) errs.push("缺少非空白 <title>");
+      var links = document.querySelectorAll("a");
+      links.forEach(function (a, i) {
+        var h = (a.getAttribute("href") || "").trim();
+        var n = i + 1;
+        if (!h) errs.push("第" + n + "個<a>空白href");
+        else if (/^(?:tel|mailto):\s*$/i.test(h)) errs.push("第" + n + "個聯絡連結空白: " + h);
+        else if (/^tel:/i.test(h)) {
+          var tv = decodeURIComponent(h.slice(4).split(/[?;]/)[0] || "");
+          if (!tv.replace(/\D/g, "") || /[A-Za-z]{2,}|^@/.test(tv.trim())) errs.push("無效tel連結: " + h);
+        } else if (/^mailto:/i.test(h)) {
+          var ra = h.slice(7).trim();
+          var ma = ra.split("?")[0].trim();
+          if (!(!ma && ra.charAt(0) === "?") && (!ma || /[;\s]|%20/i.test(ma))) errs.push("異常mailto連結: " + ma);
+        } else if (/^https?:\/\/www\.www\.|^https?:\/[^/]/i.test(h)) {
+          errs.push("網址誤植: " + h.slice(0, 60));
+        } else if (h === "#" || /^javascript:/i.test(h)) {
+          warns.push("占位連結#" + n + ": " + h.slice(0, 24));
+        }
+      });
+      var imgs = document.querySelectorAll("img");
+      var noAlt = 0;
+      imgs.forEach(function (img) {
+        var s = img.getAttribute("src") || "";
+        if (!img.hasAttribute("alt")) noAlt++;
+        if (/^https?:\/\/www\.www\.|^https?:\/[^/]/i.test(s)) errs.push("破圖網址誤植: " + s.slice(0, 50));
+        if (location.protocol === "https:" && /^http:\/\//i.test(s)) errs.push("HTTPS混合內容圖片: " + s.slice(0, 50));
+      });
+      if (noAlt > 0) warns.push(noAlt + " 張<img>缺alt文字");
+      var txt = (document.body && document.body.innerText) || "";
+      if (/\bLorem\s+ipsum\b/i.test(txt)) errs.push("內文殘留 Lorem ipsum 假文");
+      if (/\b(?:example@email\.com|user@domain\.com|test@test\.com)\b/i.test(txt)) errs.push("內文殘留範例信箱");
+      var box = document.createElement("div");
+      box.id = id;
+      box.style.cssText = "position:fixed;top:16px;right:16px;z-index:2147483647;width:360px;max-width:calc(100vw - 32px);max-height:78vh;overflow:auto;background:#0b0f17;color:#e8eef8;border:2px solid #4fd1c5;border-radius:12px;padding:14px;font:13px/1.55 sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.55)";
+      var items = errs.map(function (x) { return '<li style="color:#fc8181">[ERROR] ' + x + "</li>"; })
+        .concat(warns.slice(0, 8).map(function (x) { return '<li style="color:#f6ad55">[WARN] ' + x + "</li>"; }));
+      box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong style="color:#4fd1c5">Vesper Alina 網頁快檢</strong><button id="vqa-close" style="background:#182235;color:#e8eef8;border:1px solid #26344d;border-radius:6px;padding:2px 8px;cursor:pointer">✕</button></div>'
+        + '<div style="font-size:12px;color:#9aa9c2;margin-bottom:8px">掃描 ' + links.length + " 連結 / " + imgs.length + " 圖片｜錯誤 " + errs.length + "｜提醒 " + warns.length + "</div>"
+        + (items.length ? '<ul style="margin:0 0 10px;padding-left:18px">' + items.join("") + "</ul>" : '<div style="color:#68d391;margin-bottom:10px">PASS：未檢出常見聯絡／假文／Meta 異常</div>')
+        + '<a href="https://trytogetmoney53-creator.github.io/?tab=web" target="_blank" rel="noopener" style="color:#4fd1c5;font-size:12px">開啟完整工作台 / 預約 NT$800 修復 →</a>';
+      document.body.appendChild(box);
+      var closeBtn = document.getElementById("vqa-close");
+      if (closeBtn) closeBtn.onclick = function () { box.remove(); };
+    };
+    return "javascript:(" + fn.toString().replace(/\s+/g, " ") + ")();";
+  }
+
   return {
     toHalfWidth,
     csvEscape,
@@ -577,5 +673,6 @@
     auditFoodCopy,
     auditWebHtml,
     formatAuditReport,
+    buildBookmarkletCode,
   };
 });
