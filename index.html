@@ -4,7 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Vesper Alina｜免費線上品檢小工具・網站小修・雙語字幕・小型自動化</title>
-  <meta name="description" content="Vesper Alina 提供免費瀏覽器端 SRT/WebVTT 字幕體檢轉檔、台灣食品標示快檢與 CSV 清洗工具，並提供固定範圍單頁網站小修、字幕校對與小型自動化試單。" />
+  <meta name="description" content="Vesper Alina 提供免費瀏覽器端 SRT/WebVTT 字幕體檢轉檔、網頁 HTML 聯絡連結與手機版快檢、台灣食品標示快檢與 CSV 清洗工具，並提供固定範圍單頁網站小修、字幕校對與小型自動化試單。" />
+  <link rel="canonical" href="https://trytogetmoney53-creator.github.io/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Vesper Alina｜4 合 1 免費線上品檢工具與固定範圍小修試單" />
+  <meta property="og:description" content="100% 瀏覽器端運行：字幕時間碼體檢轉檔、網頁 HTML/聯絡連結與手機 Meta 快檢、台灣食品標示快檢、CSV 表格清洗。" />
+  <meta property="og:url" content="https://trytogetmoney53-creator.github.io/" />
   <style>
     :root {
       --bg: #0b0f17;
@@ -156,13 +161,14 @@
     </section>
 
     <section id="tool">
-      <h2 data-zh="三合一免費線上體檢工作台（純前端本機運算）" data-en="3-in-1 Free Client-Side QA Workbench">三合一免費線上體檢工作台（純前端本機運算）</h2>
-      <p class="section-sub" data-zh="點選下方分頁切換工具：支援 SRT / WebVTT 字幕檢核與無損轉檔、台灣食品過敏原／營養標示快檢、以及 CSV / TSV 表格清洗。" data-en="Switch tools below: SRT/WebVTT subtitle validator & converter, Taiwan food-label/allergen QA checker, and CSV/TSV cleaner.">點選下方分頁切換工具：支援 SRT / WebVTT 字幕檢核與無損轉檔、台灣食品過敏原／營養標示快檢、以及 CSV / TSV 表格清洗。</p>
+      <h2 data-zh="四合一免費線上體檢工作台（純前端本機運算）" data-en="4-in-1 Free Client-Side QA Workbench">四合一免費線上體檢工作台（純前端本機運算）</h2>
+      <p class="section-sub" data-zh="點選下方分頁切換工具：支援 SRT / WebVTT 字幕檢核與無損轉檔、網頁 HTML 聯絡連結與手機版快檢、台灣食品過敏原／營養標示快檢、以及 CSV / TSV 表格清洗。" data-en="Switch tools below: SRT/WebVTT subtitle validator &amp; converter, HTML contact-link &amp; mobile meta QA, Taiwan food-label/allergen QA checker, and CSV/TSV cleaner.">點選下方分頁切換工具：支援 SRT / WebVTT 字幕檢核與無損轉檔、網頁 HTML 聯絡連結與手機版快檢、台灣食品過敏原／營養標示快檢、以及 CSV / TSV 表格清洗。</p>
 
       <div class="tabs" role="tablist" aria-label="QA Tools">
         <button class="tab-btn active" role="tab" aria-selected="true" data-tab="sub" data-zh="1. SRT / WebVTT 字幕體檢與轉檔" data-en="1. SRT / WebVTT Subtitle QA">1. SRT / WebVTT 字幕體檢與轉檔</button>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="food" data-zh="2. 台灣食品標示 / 商品頁快檢" data-en="2. Food Label &amp; Product QA">2. 台灣食品標示 / 商品頁快檢</button>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="csv" data-zh="3. CSV / 表格清洗快檢" data-en="3. CSV / Table Cleaner">3. CSV / 表格清洗快檢</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="web" data-zh="2. 網頁連結 / HTML 手機版快檢" data-en="2. HTML Link &amp; Mobile Meta QA">2. 網頁連結 / HTML 手機版快檢</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="food" data-zh="3. 台灣食品標示 / 商品頁快檢" data-en="3. Food Label &amp; Product QA">3. 台灣食品標示 / 商品頁快檢</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="csv" data-zh="4. CSV / 表格清洗快檢" data-en="4. CSV / Table Cleaner">4. CSV / 表格清洗快檢</button>
       </div>
 
       <!-- Panel 1: Subtitle QA -->
@@ -183,7 +189,22 @@
         <div class="findings" id="subFindings" data-zh="點選「載入雙語測試字幕」即可檢查時間碼重疊、單卡停留過短、超過兩行及行首孤立標點。" data-en="Click 'Load Sample SRT' to inspect overlaps, reading speed, line width, and VTT conversion.">點選「載入雙語測試字幕」即可檢查時間碼重疊、單卡停留過短、超過兩行及行首孤立標點。</div>
       </div>
 
-      <!-- Panel 2: Food Label & Product Copy QA -->
+      <!-- Panel 2: Web HTML & Contact Link QA -->
+      <div class="tool-box hidden" id="panel-web">
+        <textarea id="webInput" aria-label="Web HTML input" placeholder="貼上網頁原始 HTML 片段（Ctrl+U 複製頁面原始碼），檢查空白 tel:/mailto:、# 死連結、缺少 viewport 與圖片混合內容..."></textarea>
+        <div class="tool-actions">
+          <button class="btn btn-primary" id="runWebBtn" type="button" data-zh="執行網頁體檢" data-en="Audit HTML &amp; Links">執行網頁體檢</button>
+          <button class="btn" id="loadWebSampleBtn" type="button" data-zh="載入問題 HTML 範例" data-en="Load Sample HTML">載入問題 HTML 範例</button>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="stat-num" id="webLinks">-</div><div class="stat-label" data-zh="掃描連結數 (&lt;a&gt;)" data-en="Links Scanned">掃描連結數 (&lt;a&gt;)</div></div>
+          <div class="stat"><div class="stat-num" id="webErr" style="color:var(--danger)">-</div><div class="stat-label" data-zh="致命／空白連結" data-en="Errors">致命／空白連結</div></div>
+          <div class="stat"><div class="stat-num" id="webWarn" style="color:var(--warn)">-</div><div class="stat-label" data-zh="SEO／無障礙提醒" data-en="Warnings">SEO／無障礙提醒</div></div>
+        </div>
+        <div class="findings" id="webFindings" data-zh="可一鍵檢查空白撥號／寄信連結 (tel: / mailto:)、缺少 viewport 導致手機版縮放異常、http:// 混合內容及缺失 alt 文字。" data-en="Checks empty tel:/mailto: links, missing mobile viewport meta, mixed-content http:// assets, and missing image alt attributes.">可一鍵檢查空白撥號／寄信連結 (tel: / mailto:)、缺少 viewport 導致手機版縮放異常、http:// 混合內容及缺失 alt 文字。</div>
+      </div>
+
+      <!-- Panel 3: Food Label & Product Copy QA -->
       <div class="tool-box hidden" id="panel-food">
         <textarea id="foodInput" aria-label="Food copy input" placeholder="貼上食品商品頁的成分、過敏原醒語、食品業者登錄字號與營養標示文字..."></textarea>
         <div class="tool-actions">
@@ -373,6 +394,18 @@ For the first inquiry, share only a public URL or small redacted sample.</templa
       "營養標示（每100公克）：熱量 420 大卡、蛋白質 8g、脂肪 30g、飽和脂肪 32g、碳水化合物 18g、糖 22g"
     ].join("\n");
 
+    const SAMPLE_WEB = [
+      "<html>",
+      "<head><title></title></head>",
+      "<body>",
+      '  <a href="tel:">立即撥打客服</a>',
+      '  <a href="#">預約表單</a>',
+      '  <a href="http://old-cdn.example.org/brochure.pdf">下載目錄</a>',
+      '  <img src="http://old-cdn.example.org/banner.jpg">',
+      "</body>",
+      "</html>"
+    ].join("\n");
+
     const SAMPLE_CSV = [
       "order_id,customer_name,email,order_date,amount_twd,status",
       "ORD-1001, 王小明 ,ming@example.com,2026-11-20,1200,paid",
@@ -417,7 +450,7 @@ For the first inquiry, share only a public URL or small redacted sample.</templa
           b.classList.toggle("active", active);
           b.setAttribute("aria-selected", active ? "true" : "false");
         });
-        ["sub", "food", "csv"].forEach((id) => {
+        ["sub", "web", "food", "csv"].forEach((id) => {
           document.getElementById("panel-" + id).classList.toggle("hidden", id !== target);
         });
       });
@@ -447,6 +480,27 @@ For the first inquiry, share only a public URL or small redacted sample.</templa
     });
     document.getElementById("dlSrtBtn").addEventListener("click", () => downloadText("vesper-checked.srt", lastSrt, "text/plain;charset=utf-8;"));
     document.getElementById("dlVttBtn").addEventListener("click", () => downloadText("vesper-converted.vtt", lastVtt, "text/vtt;charset=utf-8;"));
+
+    // Web HTML handlers
+    function runWebAudit() {
+      const raw = document.getElementById("webInput").value;
+      const res = qa.auditWebHtml(raw);
+      document.getElementById("webLinks").textContent = res.linkCount;
+      document.getElementById("webErr").textContent = res.errorCount;
+      document.getElementById("webWarn").textContent = res.warningCount;
+      renderFindings(
+        document.getElementById("webFindings"),
+        res.findings,
+        raw.trim()
+          ? "未檢出空白聯絡連結、缺漏 viewport 或混合內容問題。"
+          : "請先貼上網頁 HTML 原始碼或載入問題範例。"
+      );
+    }
+    document.getElementById("runWebBtn").addEventListener("click", runWebAudit);
+    document.getElementById("loadWebSampleBtn").addEventListener("click", () => {
+      document.getElementById("webInput").value = SAMPLE_WEB;
+      runWebAudit();
+    });
 
     // Food label handlers
     function runFoodAudit() {
