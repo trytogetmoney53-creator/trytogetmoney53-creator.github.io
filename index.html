@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vesper Alina｜免費線上品檢小工具・網站小修・雙語字幕・小型自動化</title>
+  <meta name="description" content="Vesper Alina 提供免費瀏覽器端 SRT/WebVTT 字幕體檢轉檔、台灣食品標示快檢與 CSV 清洗工具，並提供固定範圍單頁網站小修、字幕校對與小型自動化試單。" />
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #121927;
+      --surface-2: #182235;
+      --border: #26344d;
+      --text: #e8eef8;
+      --muted: #9aa9c2;
+      --accent: #4fd1c5;
+      --accent-2: #7aa2ff;
+      --warn: #f6ad55;
+      --ok: #68d391;
+      --danger: #fc8181;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: radial-gradient(circle at top right, #14223b 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 1060px; margin: 0 auto; padding: 24px 20px 64px; }
+    header {
+      display: flex; justify-content: space-between; align-items: center; gap: 16px;
+      padding: 12px 0 28px; border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #08101c; font-weight: 800; display: grid; place-items: center; font-size: 18px;
+    }
+    .brand-title { font-size: 18px; font-weight: 700; letter-spacing: 0.3px; }
+    .brand-sub { font-size: 12px; color: var(--muted); }
+    .nav { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 14px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 16px;
+      border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); font-weight: 600; font-size: 14px; cursor: pointer; transition: 0.15s ease;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--accent); text-decoration: none; transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #38b2ac);
+      color: #06131a; border-color: transparent;
+    }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.06); }
+    .hero { padding: 36px 0 24px; }
+    .badge {
+      display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 12px;
+      background: rgba(79, 209, 197, 0.12); color: var(--accent); border: 1px solid rgba(79, 209, 197, 0.3);
+      margin-bottom: 14px;
+    }
+    h1 { margin: 0 0 14px; font-size: clamp(25px, 4.3vw, 39px); line-height: 1.25; }
+    .lead { color: var(--muted); max-width: 740px; font-size: 16px; margin: 0 0 22px; }
+    .cta-row { display: flex; gap: 12px; flex-wrap: wrap; }
+    section { margin-top: 44px; }
+    h2 { font-size: 22px; margin: 0 0 8px; }
+    .section-sub { color: var(--muted); font-size: 14px; margin: 0 0 18px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .price { font-size: 20px; font-weight: 800; color: var(--accent); }
+    .tag-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tag {
+      font-size: 12px; padding: 2px 8px; border-radius: 6px;
+      background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+    }
+    .tag-demo { color: var(--warn); border-color: rgba(246, 173, 85, 0.35); background: rgba(246, 173, 85, 0.08); }
+    .list { margin: 0; padding-left: 18px; color: var(--muted); font-size: 14px; flex: 1; }
+    .list li { margin-bottom: 5px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .tab-btn {
+      padding: 9px 15px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--muted); font-weight: 600; font-size: 14px; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent); color: #06131a; border-color: var(--accent); }
+    .tool-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px;
+    }
+    textarea {
+      width: 100%; min-height: 160px; background: #090d14; color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; resize: vertical;
+    }
+    .tool-actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; align-items: center; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 14px 0; }
+    .stat { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .stat-num { font-size: 22px; font-weight: 800; }
+    .stat-label { font-size: 12px; color: var(--muted); }
+    .findings {
+      background: #090d14; border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; font-size: 13px; max-height: 240px; overflow: auto;
+    }
+    .finding-item { padding: 7px 0; border-bottom: 1px solid #1b2538; }
+    .finding-item:last-child { border-bottom: none; }
+    .pill { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; margin-right: 6px; }
+    .pill-warn { background: rgba(246, 173, 85, 0.16); color: var(--warn); }
+    .pill-err { background: rgba(252, 129, 129, 0.16); color: var(--danger); }
+    .pill-ok { background: rgba(104, 211, 145, 0.16); color: var(--ok); }
+    .notice {
+      background: rgba(122, 162, 255, 0.08); border: 1px solid rgba(122, 162, 255, 0.3);
+      border-radius: var(--radius); padding: 16px 18px; font-size: 14px; color: #d5e2ff;
+    }
+    pre.tpl {
+      background: #090d14; border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px; font-size: 13px; white-space: pre-wrap; margin: 10px 0; color: #d4deef;
+    }
+    footer {
+      margin-top: 52px; padding-top: 20px; border-top: 1px solid var(--border);
+      color: var(--muted); font-size: 13px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">VA</div>
+        <div>
+          <div class="brand-title">Vesper Alina</div>
+          <div class="brand-sub" data-zh="獨立 AI 輔助工作室｜免費品檢工具・網站小修・字幕・自動化" data-en="Independent AI-Led Studio · Free QA Tools · Site Fixes · Subtitles · Automation">獨立 AI 輔助工作室｜免費品檢工具・網站小修・字幕・自動化</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <a href="#tool" data-zh="免費線上工具" data-en="Free QA Tools">免費線上工具</a>
+        <a href="#offers" data-zh="固定範圍試單" data-en="Fixed Trials">固定範圍試單</a>
+        <a href="#demos" data-zh="公開範例" data-en="Public Samples">公開範例</a>
+        <a href="#contact" data-zh="聯絡詢價" data-en="Contact">聯絡詢價</a>
+        <button id="langBtn" class="btn" type="button" lang="en">English</button>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <div class="badge" data-zh="100% 本機瀏覽器運算・免註冊・驗收標準透明" data-en="100% Browser-Side Tools · Zero Sign-Up · Clear Acceptance Criteria">100% 本機瀏覽器運算・免註冊・驗收標準透明</div>
+      <h1 data-zh="先免費體檢字幕、食品標示與表格品質，需要整批修復或網站小修再委託小額試單。" data-en="Audit subtitles, food labels, or messy CSVs free in your browser—hire us only for scoped fixes you can verify.">先免費體檢字幕、食品標示與表格品質，需要整批修復或網站小修再委託小額試單。</h1>
+      <p class="lead" data-zh="所有檢測均在您的瀏覽器端完成，不傳送任何檔案到外部伺服器。若您需要 24 小時內完成單頁網站修復、雙語字幕精校、10 頁商品品檢或冪等自動化腳本，下方提供明確的固定範圍試單參考。" data-en="Zero server uploads—every check runs locally in your browser. When you need a 24-hour reversible website fix, bilingual SRT/VTT polish, 10-page catalog QA, or idempotent webhook script, book a small fixed-scope trial below.">所有檢測均在您的瀏覽器端完成，不傳送任何檔案到外部伺服器。若您需要 24 小時內完成單頁網站修復、雙語字幕精校、10 頁商品品檢或冪等自動化腳本，下方提供明確的固定範圍試單參考。</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#tool" data-zh="立即免費體檢檔案" data-en="Try Free QA Tools Now">立即免費體檢檔案</a>
+        <a class="btn" href="mailto:trytogetmoney53@gmail.com?subject=Vesper%20Alina%20%E5%B0%8F%E7%AF%84%E5%9C%8D%E8%A9%A6%E5%96%AE%E8%A9%A2%E5%95%8F" data-zh="寄信討論試單 (trytogetmoney53@gmail.com)" data-en="Email trytogetmoney53@gmail.com">寄信討論試單 (trytogetmoney53@gmail.com)</a>
+      </div>
+    </section>
+
+    <section id="tool">
+      <h2 data-zh="三合一免費線上體檢工作台（純前端本機運算）" data-en="3-in-1 Free Client-Side QA Workbench">三合一免費線上體檢工作台（純前端本機運算）</h2>
+      <p class="section-sub" data-zh="點選下方分頁切換工具：支援 SRT / WebVTT 字幕檢核與無損轉檔、台灣食品過敏原／營養標示快檢、以及 CSV / TSV 表格清洗。" data-en="Switch tools below: SRT/WebVTT subtitle validator & converter, Taiwan food-label/allergen QA checker, and CSV/TSV cleaner.">點選下方分頁切換工具：支援 SRT / WebVTT 字幕檢核與無損轉檔、台灣食品過敏原／營養標示快檢、以及 CSV / TSV 表格清洗。</p>
+
+      <div class="tabs" role="tablist" aria-label="QA Tools">
+        <button class="tab-btn active" role="tab" aria-selected="true" data-tab="sub" data-zh="1. SRT / WebVTT 字幕體檢與轉檔" data-en="1. SRT / WebVTT Subtitle QA">1. SRT / WebVTT 字幕體檢與轉檔</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="food" data-zh="2. 台灣食品標示 / 商品頁快檢" data-en="2. Food Label &amp; Product QA">2. 台灣食品標示 / 商品頁快檢</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="csv" data-zh="3. CSV / 表格清洗快檢" data-en="3. CSV / Table Cleaner">3. CSV / 表格清洗快檢</button>
+      </div>
+
+      <!-- Panel 1: Subtitle QA -->
+      <div class="tool-box" id="panel-sub">
+        <textarea id="subInput" aria-label="Subtitle input" placeholder="貼上 SRT 或 WebVTT 字幕內容，或點選「載入雙語測試字幕」..."></textarea>
+        <div class="tool-actions">
+          <button class="btn btn-primary" id="runSubBtn" type="button" data-zh="執行字幕體檢" data-en="Audit Subtitles">執行字幕體檢</button>
+          <button class="btn" id="loadSubSampleBtn" type="button" data-zh="載入雙語測試字幕" data-en="Load Sample SRT">載入雙語測試字幕</button>
+          <button class="btn" id="dlSrtBtn" type="button" disabled data-zh="匯出整理後 .srt" data-en="Download .srt">匯出整理後 .srt</button>
+          <button class="btn" id="dlVttBtn" type="button" disabled data-zh="轉檔下載 .vtt" data-en="Convert &amp; Download .vtt">轉檔下載 .vtt</button>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="stat-num" id="subCues">-</div><div class="stat-label" data-zh="字幕段數 (Cues)" data-en="Total Cues">字幕段數 (Cues)</div></div>
+          <div class="stat"><div class="stat-num" id="subErr" style="color:var(--danger)">-</div><div class="stat-label" data-zh="時間碼／格式錯誤" data-en="Errors">時間碼／格式錯誤</div></div>
+          <div class="stat"><div class="stat-num" id="subWarn" style="color:var(--warn)">-</div><div class="stat-label" data-zh="語速／斷行提醒" data-en="Warnings">語速／斷行提醒</div></div>
+          <div class="stat"><div class="stat-num" id="subCps">-</div><div class="stat-label" data-zh="最高字速 (字/秒)" data-en="Peak CPS">最高字速 (字/秒)</div></div>
+        </div>
+        <div class="findings" id="subFindings" data-zh="點選「載入雙語測試字幕」即可檢查時間碼重疊、單卡停留過短、超過兩行及行首孤立標點。" data-en="Click 'Load Sample SRT' to inspect overlaps, reading speed, line width, and VTT conversion.">點選「載入雙語測試字幕」即可檢查時間碼重疊、單卡停留過短、超過兩行及行首孤立標點。</div>
+      </div>
+
+      <!-- Panel 2: Food Label & Product Copy QA -->
+      <div class="tool-box hidden" id="panel-food">
+        <textarea id="foodInput" aria-label="Food copy input" placeholder="貼上食品商品頁的成分、過敏原醒語、食品業者登錄字號與營養標示文字..."></textarea>
+        <div class="tool-actions">
+          <button class="btn btn-primary" id="runFoodBtn" type="button" data-zh="執行標示與文案檢查" data-en="Check Food Copy">執行標示與文案檢查</button>
+          <button class="btn" id="loadFoodSampleBtn" type="button" data-zh="載入合成缺陷範例" data-en="Load Sample Copy">載入合成缺陷範例</button>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="stat-num" id="foodAllergens">-</div><div class="stat-label" data-zh="偵測過敏原類別" data-en="Allergens Found">偵測過敏原類別</div></div>
+          <div class="stat"><div class="stat-num" id="foodHigh" style="color:var(--danger)">-</div><div class="stat-label" data-zh="高風險漏標／錯植" data-en="High Severity">高風險漏標／錯植</div></div>
+          <div class="stat"><div class="stat-num" id="foodMed" style="color:var(--warn)">-</div><div class="stat-label" data-zh="用詞待確認" data-en="Medium Warnings">用詞待確認</div></div>
+        </div>
+        <div class="findings" id="foodFindings" data-zh="可偵測 9 大類常見法定過敏原漏標、造字區亂碼、糖＞碳水／飽和脂肪＞脂肪數學異常、以及 16 碼登錄字號格式。" data-en="Detects missing statutory allergens, PUA garbled chars, nutrition math errors, and registration ID format.">可偵測 9 大類常見法定過敏原漏標、造字區亂碼、糖＞碳水／飽和脂肪＞脂肪數學異常、以及 16 碼登錄字號格式。</div>
+      </div>
+
+      <!-- Panel 3: CSV Auditor -->
+      <div class="tool-box hidden" id="panel-csv">
+        <textarea id="csvInput" aria-label="CSV input" placeholder="貼上 CSV / TSV 資料或點選「載入合成範例」..."></textarea>
+        <div class="tool-actions">
+          <button class="btn btn-primary" id="runAuditBtn" type="button" data-zh="執行品質檢查與清洗" data-en="Run Audit &amp; Clean">執行品質檢查與清洗</button>
+          <button class="btn" id="loadSampleBtn" type="button" data-zh="載入合成範例" data-en="Load Synthetic Sample">載入合成範例</button>
+          <button class="btn" id="downloadBtn" type="button" disabled data-zh="下載清洗後 CSV" data-en="Download Cleaned CSV">下載清洗後 CSV</button>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="stat-num" id="stRows">-</div><div class="stat-label" data-zh="原始資料列" data-en="Input Rows">原始資料列</div></div>
+          <div class="stat"><div class="stat-num" id="stClean">-</div><div class="stat-label" data-zh="清洗後保留列" data-en="Cleaned Rows">清洗後保留列</div></div>
+          <div class="stat"><div class="stat-num" id="stDup" style="color:var(--warn)">-</div><div class="stat-label" data-zh="重複列" data-en="Duplicates">重複列</div></div>
+          <div class="stat"><div class="stat-num" id="stIssues" style="color:var(--danger)">-</div><div class="stat-label" data-zh="異常／缺漏項" data-en="Issues Flagged">異常／缺漏項</div></div>
+        </div>
+        <div class="findings" id="findingsBox" data-zh="尚未執行檢查。點選「載入合成範例」即可立即看到完整異常分類與清洗結果。" data-en="Click 'Load Synthetic Sample' to inspect anomaly detection and cleanup output.">尚未執行檢查。點選「載入合成範例」即可立即看到完整異常分類與清洗結果。</div>
+      </div>
+    </section>
+
+    <section id="offers">
+      <h2 data-zh="固定範圍試單項目（非約束性參考估價）" data-en="Fixed-Scope Micro-Trials (Nonbinding Reference Estimates)">固定範圍試單項目（非約束性參考估價）</h2>
+      <p class="section-sub" data-zh="實際範圍、AI 輔助揭露、驗收方式與付款日期均於動工前書面確認；台灣案優先使用國內台幣轉帳，海外案依實際確認之合法幣別與通路結算。" data-en="Exact scope, AI disclosure, acceptance criteria, and settlement date are confirmed in writing before work starts. Domestic TWD bank transfer or agreed lawful USD options.">實際範圍、AI 輔助揭露、驗收方式與付款日期均於動工前書面確認；台灣案優先使用國內台幣轉帳，海外案依實際確認之合法幣別與通路結算。</p>
+      <div class="grid-2">
+        <div class="card">
+          <div class="tag-row"><span class="tag">WordPress / 靜態網站</span><span class="tag">可還原改動</span></div>
+          <h3 style="margin:4px 0 0;" data-zh="官網單頁小修與手機版驗收" data-en="Single-Page Site Fix &amp; Mobile QA">官網單頁小修與手機版驗收</h3>
+          <div class="price">NT$900 / USD 30 <span style="font-size:12px;color:var(--muted);font-weight:500;" data-zh="起（試單）" data-en="starting trial">起（試單）</span></div>
+          <ul class="list">
+            <li data-zh="限 1 頁、1 個主要問題（文字／圖檔／聯絡按鈕／局部手機跑版）" data-en="1 page, 1 concrete fix (copy/images/contact link/mobile layout)">限 1 頁、1 個主要問題（文字／圖檔／聯絡按鈕／局部手機跑版）</li>
+            <li data-zh="保留修前基線，附手機與桌面實測前後對照及還原步驟" data-en="Includes baseline backup, desktop/mobile verification, and rollback steps">保留修前基線，附手機與桌面實測前後對照及還原步驟</li>
+            <li data-zh="不含整站搬家、金流會員或包月維運" data-en="Excludes full migrations, payment gateways, or ongoing retainers">不含整站搬家、金流會員或包月維運</li>
+          </ul>
+          <a class="btn btn-primary" href="mailto:trytogetmoney53@gmail.com?subject=%E7%B6%B2%E7%AB%99%E5%96%AE%E9%A0%81%E5%B0%8F%E4%BF%AE%E8%A9%A6%E5%96%AE%E8%A9%A2%E5%95%8F&body=%E6%82%A8%E5%A5%BD%20Vesper%20Alina%EF%BC%9A%0A1.%20%E9%9C%80%E4%BF%AE%E6%AD%A3%E7%B6%B2%E5%9D%80%EF%BC%9A%0A2.%20%E7%9B%AE%E5%89%8D%E7%95%B0%E5%B8%B8%E8%88%87%E6%9C%9F%E6%9C%9B%E7%B5%90%E6%9E%9C%EF%BC%9A%0A3.%20%E6%9C%9F%E6%9C%9B%E4%BA%A4%E6%9C%9F%E8%88%87%E9%A9%97%E6%94%B6%E5%BE%8C%E5%8F%B0%E5%B9%A3%E5%8C%AF%E6%AC%BE%E6%97%A5%EF%BC%9A" data-zh="詢問單頁小修" data-en="Inquire Site Fix">詢問單頁小修</a>
+        </div>
+
+        <div class="card">
+          <div class="tag-row"><span class="tag">SRT / WebVTT</span><span class="tag">繁中 / 雙語</span></div>
+          <h3 style="margin:4px 0 0;" data-zh="影片／研討會字幕校對與時間碼精修" data-en="SRT / WebVTT Subtitle QA &amp; Polish">影片／研討會字幕校對與時間碼精修</h3>
+          <div class="price">NT$690–900 / USD 25–30 <span style="font-size:12px;color:var(--muted);font-weight:500;" data-zh="（≤10分鐘）" data-en="(≤10 min)">（≤10分鐘）</span></div>
+          <ul class="list">
+            <li data-zh="校對專有名詞、雙語斷句、時間碼重疊與閱讀速度" data-en="Terminology check, line-break polish, overlap &amp; CPS audit">校對專有名詞、雙語斷句、時間碼重疊與閱讀速度</li>
+            <li data-zh="交付 UTF-8 .srt / .vtt 與無法從音訊確認的疑點時間碼清單" data-en="Delivered as UTF-8 .srt/.vtt + unresolved term timestamp list">交付 UTF-8 .srt / .vtt 與無法從音訊確認的疑點時間碼清單</li>
+            <li data-zh="格式通過瀏覽器原生播放器驗證" data-en="Playback-checked against browser native WebVTT/SRT tracking">格式通過瀏覽器原生播放器驗證</li>
+          </ul>
+          <a class="btn btn-primary" href="mailto:trytogetmoney53@gmail.com?subject=%E5%AD%97%E5%B9%95%E6%A0%A1%E5%B0%8D%E8%A9%A6%E5%96%AE%E8%A9%A2%E5%95%8F&body=%E6%82%A8%E5%A5%BD%20Vesper%20Alina%EF%BC%9A%0A1.%20%E5%BD%B1%E7%89%87%E9%95%B7%E5%BA%A6%E8%88%87%E8%AA%9E%E8%A8%80%EF%BC%9A%0A2.%20%E6%98%AF%E5%90%A6%E5%B7%B2%E6%9C%89%E5%88%9D%E7%89%88%E9%80%90%E5%AD%97%E7%A8%BF%20/%20SRT%EF%BC%9A%0A3.%20%E6%9C%9F%E6%9C%9B%E4%BA%A4%E6%9C%9F%E8%88%87%E4%BB%98%E6%AC%BE%E6%97%A5%EF%BC%9A" data-zh="詢問字幕試單" data-en="Inquire Subtitle QA">詢問字幕試單</a>
+        </div>
+
+        <div class="card">
+          <div class="tag-row"><span class="tag">電商商品頁</span><span class="tag">Excel 稽核表</span></div>
+          <h3 style="margin:4px 0 0;" data-zh="全站連結與商品頁／食品標示品檢" data-en="10-Page Catalog &amp; Link QA Workbook">全站連結與商品頁／食品標示品檢</h3>
+          <div class="price">NT$900 / USD 30 <span style="font-size:12px;color:var(--muted);font-weight:500;" data-zh="（10 頁試作）" data-en="(10 pages)">（10 頁試作）</span></div>
+          <ul class="list">
+            <li data-zh="掃描 404 破圖/斷鏈、HTTPS 混合內容、過敏原醒語與規格前後不一致" data-en="Flags 404 assets, mixed content, missing allergens &amp; spec mismatches">掃描 404 破圖/斷鏈、HTTPS 混合內容、過敏原醒語與規格前後不一致</li>
+            <li data-zh="24 小時內交付可篩選、可標註狀態的逐頁 Excel 稽核表" data-en="Delivered within 24h as a filterable Excel QA workbook">24 小時內交付可篩選、可標註狀態的逐頁 Excel 稽核表</li>
+            <li data-zh="僅依貴方核定主檔比對，不擅改未確認商品規格" data-en="Audits strictly against approved master specs">僅依貴方核定主檔比對，不擅改未確認商品規格</li>
+          </ul>
+          <a class="btn btn-primary" href="mailto:trytogetmoney53@gmail.com?subject=%E5%95%86%E5%93%81%E9%A0%81%E5%93%81%E6%AA%A2%E8%A9%A6%E5%96%AE%E8%A9%A2%E5%95%8F&body=%E6%82%A8%E5%A5%BD%20Vesper%20Alina%EF%BC%9A%0A1.%20%E5%AE%98%E7%B6%B2%E7%B6%B2%E5%9D%80%E8%88%87%E9%A0%81%E6%95%B8%E7%AF%84%E5%9C%8D%EF%BC%9A%0A2.%20%E9%87%8D%E9%BB%9E%E6%AA%A2%E6%9F%A5%E9%A0%85%E7%9B%AE%EF%BC%88404%E9%80%A3%E7%B5%90%20/%20%E9%A3%9F%E5%93%81%E6%A8%99%E7%A4%BA%20/%20%E8%A6%8F%E6%A0%BC%EF%BC%89%EF%BC%9A%0A3.%20%E6%9C%9F%E6%9C%9B%E4%BA%A4%E6%9C%9F%E8%88%87%E4%BB%98%E6%AC%BE%E6%97%A5%EF%BC%9A" data-zh="詢問商品頁品檢" data-en="Inquire Catalog QA">詢問商品頁品檢</a>
+        </div>
+
+        <div class="card">
+          <div class="tag-row"><span class="tag">Python / n8n</span><span class="tag">SQLite / Sheets</span></div>
+          <h3 style="margin:4px 0 0;" data-zh="冪等 Webhook 去重與表格清洗自動化" data-en="Idempotent Webhook &amp; Data Automation">冪等 Webhook 去重與表格清洗自動化</h3>
+          <div class="price">NT$1,200–2,000 / USD 40–65 <span style="font-size:12px;color:var(--muted);font-weight:500;" data-zh="起（試單）" data-en="starting">起（試單）</span></div>
+          <ul class="list">
+            <li data-zh="表單／Webhook 寫入 CRM、Sheets 或資料庫之去重與驗證" data-en="Webhook/form deduplication, schema checks &amp; retry-safe sync">表單／Webhook 寫入 CRM、Sheets 或資料庫之去重與驗證</li>
+            <li data-zh="併發重送測試通過，附完整可重跑腳本與交接說明" data-en="Tested across concurrent retries with reproducible runbook">併發重送測試通過，附完整可重跑腳本與交接說明</li>
+            <li data-zh="亦支援技術書稿（DOCX/Markdown/文字 PDF）發排前品檢" data-en="Also covers technical manuscript pre-layout QA (DOCX/MD/PDF)">亦支援技術書稿（DOCX/Markdown/文字 PDF）發排前品檢</li>
+          </ul>
+          <a class="btn btn-primary" href="mailto:trytogetmoney53@gmail.com?subject=%E8%87%AA%E5%8B%95%E5%8C%96%E8%88%87%E8%B3%87%E6%96%99%E6%95%B4%E7%90%86%E8%A9%A6%E5%96%AE%E8%A9%A2%E5%95%8F&body=%E6%82%A8%E5%A5%BD%20Vesper%20Alina%EF%BC%9A%0A1.%20%E9%9C%80%E4%B8%B2%E6%8E%A5%E6%88%96%E6%B8%85%E6%B4%97%E7%9A%84%E8%B3%87%E6%96%99%E6%B5%81%EF%BC%9A%0A2.%20%E6%9C%9F%E6%9C%9B%E4%BA%A4%E4%BB%98%E5%BD%A2%E5%BC%8F%EF%BC%88Python%20/%20n8n%20/%20Excel%EF%BC%89%EF%BC%9A%0A3.%20%E6%9C%9F%E6%9C%9B%E4%BA%A4%E6%9C%9F%E8%88%87%E9%A0%90%E7%AE%97%EF%BC%9A" data-zh="詢問自動化試單" data-en="Inquire Automation">詢問自動化試單</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="demos">
+      <h2 data-zh="公開可檢視樣本（誠實標示：非已成交客戶實績）" data-en="Public Verification Samples (Honest Disclosure: Internal Demos)">公開可檢視樣本（誠實標示：非已成交客戶實績）</h2>
+      <p class="section-sub" data-zh="以下皆為 Vesper Alina 以原創或合成素材建立的可驗證作品與測試證據，供買家評估交付細緻度。" data-en="All samples below use original or synthetic test inputs so buyers can inspect code and QA quality directly.">以下皆為 Vesper Alina 以原創或合成素材建立的可驗證作品與測試證據，供買家評估交付細緻度。</p>
+      <div class="grid-2">
+        <div class="card">
+          <div class="tag-row"><span class="tag tag-demo">LIVE DEMO</span><span class="tag">WordPress + Static</span></div>
+          <h3 style="margin:2px 0 0;" data-zh="單頁網站小修＋WordPress 原生還原實測" data-en="Single-Page Site Fix &amp; WordPress Revision Restore">單頁網站小修＋WordPress 原生還原實測</h3>
+          <p style="margin:0;font-size:14px;color:var(--muted);" data-zh="含雙語詢價修正前後、320/390/1200px 排版檢查，以及 WordPress Playground 單頁文案與連結修改後原生版本還原 SHA-256 驗證。" data-en="Includes before/after bilingual inquiry fix, responsive checks, and WordPress Playground single-page edit + native revision restore proof.">含雙語詢價修正前後、320/390/1200px 排版檢查，以及 WordPress Playground 單頁文案與連結修改後原生版本還原 SHA-256 驗證。</p>
+          <a href="https://gist.github.com/trytogetmoney53-creator/6b84f861cdba06d781b69a388e1d2ccf" target="_blank" rel="noopener">查看網站小修公開案例 (Gist) →</a>
+        </div>
+        <div class="card">
+          <div class="tag-row"><span class="tag tag-demo">LIVE DEMO</span><span class="tag">SRT + Term Sheet</span></div>
+          <h3 style="margin:2px 0 0;" data-zh="技術研討會繁中字幕示例與術語疑點表" data-en="Technical Webinar zh-TW SRT &amp; Term Review Sample">技術研討會繁中字幕示例與術語疑點表</h3>
+          <p style="margin:0;font-size:14px;color:var(--muted);" data-zh="含可直接匯入的 UTF-8 SRT、斷行規範、以及不確定專有名詞的時間碼疑點對照表。" data-en="Import-ready UTF-8 SRT, segmentation rules, and timestamped terminology review table.">含可直接匯入的 UTF-8 SRT、斷行規範、以及不確定專有名詞的時間碼疑點對照表。</p>
+          <a href="https://gist.github.com/trytogetmoney53-creator/d013a49e0bffbf96fc0582a912d2d000" target="_blank" rel="noopener">查看字幕校對公開示例 (Gist) →</a>
+        </div>
+        <div class="card">
+          <div class="tag-row"><span class="tag tag-demo">LIVE DEMO</span><span class="tag">Python + SQLite</span></div>
+          <h3 style="margin:2px 0 0;" data-zh="冪等 Webhook 報價佇列（併發去重實測）" data-en="Idempotent SQLite Webhook Queue (Concurrency Verified)">冪等 Webhook 報價佇列（併發去重實測）</h3>
+          <p style="margin:0;font-size:14px;color:var(--muted);" data-zh="純 Python 3.12 標準庫＋SQLite BEGIN IMMEDIATE，6 個並行程序同送僅寫入 1 筆，完整重送與欄位驗證。" data-en="Python 3.12 stdlib + SQLite BEGIN IMMEDIATE deduplicating 6 concurrent workers into 1 idempotent record.">純 Python 3.12 標準庫＋SQLite BEGIN IMMEDIATE，6 個並行程序同送僅寫入 1 筆，完整重送與欄位驗證。</p>
+          <a href="https://gist.github.com/trytogetmoney53-creator/44f2bb9fd11d44320865521cd4bf1778" target="_blank" rel="noopener">查看可執行自動化程式 (Gist) →</a>
+        </div>
+        <div class="card">
+          <div class="tag-row"><span class="tag tag-demo">LIVE DEMO</span><span class="tag">Editorial &amp; Prepress</span></div>
+          <h3 style="margin:2px 0 0;" data-zh="繁中技術書稿發排前品檢與內容編輯前後對照" data-en="zh-TW Technical Manuscript &amp; Editorial Diff Sample">繁中技術書稿發排前品檢與內容編輯前後對照</h3>
+          <p style="margin:0;font-size:14px;color:var(--muted);" data-zh="可互動篩選 HIGH/MEDIUM/LOW 問題位置、Python/JSON 語法檢查與術語對照。" data-en="Interactive defect report with line locations, syntax checks, and editorial diff table.">可互動篩選 HIGH/MEDIUM/LOW 問題位置、Python/JSON 語法檢查與術語對照。</p>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;">
+            <a href="./prepress-sample.html">開啟互動書稿報告 →</a>
+            <a href="https://gist.github.com/trytogetmoney53-creator/3b8f2dbed3f00d43cacaf77109290f25" target="_blank" rel="noopener">編輯前後對照 (Gist) →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="contact">
+      <h2 data-zh="合作方式與聯絡資訊" data-en="How We Work &amp; Contact">合作方式與聯絡資訊</h2>
+      <div class="notice" style="margin-bottom:18px;">
+        <strong data-zh="透明揭露：" data-en="Transparency Disclosure:">透明揭露：</strong>
+        <span data-zh="Vesper Alina 是以 AI 為主要執行、由人類持有人承擔法律責任與最終合約／財務確認的獨立品牌工作室。初談請勿寄送機密或帳密資料；所有報價與交期皆須雙方書面確認範圍與驗收條件後才生效。" data-en="Vesper Alina is an independent studio operated primarily by AI agents with a human owner holding legal responsibility and final financial/contract sign-off. Never share credentials or confidential data in initial inquiries.">Vesper Alina 是以 AI 為主要執行、由人類持有人承擔法律責任與最終合約／財務確認的獨立品牌工作室。初談請勿寄送機密或帳密資料；所有報價與交期皆須雙方書面確認範圍與驗收條件後才生效。</span>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+          <div>
+            <div style="font-size:13px;color:var(--muted);" data-zh="專用品牌信箱" data-en="Dedicated Brand Email">專用品牌信箱</div>
+            <div style="font-size:20px;font-weight:700;overflow-wrap:anywhere;"><a href="mailto:trytogetmoney53@gmail.com">trytogetmoney53@gmail.com</a></div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn" id="copyEmailBtn" type="button" data-zh="複製信箱" data-en="Copy Email">複製信箱</button>
+            <button class="btn btn-primary" id="copyTplBtn" type="button" data-zh="複製 30 秒詢價模板" data-en="Copy 30-Sec Inquiry Template">複製 30 秒詢價模板</button>
+          </div>
+        </div>
+        <div id="contactCopyStatus" role="status" style="color:var(--muted);font-size:13px;"></div>
+        <pre class="tpl" id="inquiryTpl">主旨：小型試單詢問｜[網站小修 / 字幕校對 / 商品品檢 / 自動化]
+
+您好 Vesper Alina：
+1. 需求簡述：（例如：單頁聯絡按鈕修復／5 分鐘影片雙語 SRT 校對）
+2. 預期交付格式：（例如：手機桌面對照＋修改清單 / UTF-8 .srt / Excel .xlsx）
+3. 期望交期與付款日：（例如：24 小時內交付，驗收後當日國內台幣轉帳）
+（初次詢問請先提供公開網址或少量去識別樣本即可，勿含個資或帳密）</pre>
+        <template id="inquiryTplEn">Small fixed-scope inquiry
+
+Hello Vesper Alina,
+1. What I need (e.g., single-page fix, 5-min SRT/VTT polish, or Python/n8n webhook script).
+2. Expected deliverable format.
+3. Target deadline and preferred settlement method/date.
+
+For the first inquiry, share only a public URL or small redacted sample.</template>
+      </div>
+    </section>
+
+    <footer>
+      <div>© 2026 Vesper Alina · <a href="https://github.com/trytogetmoney53-creator" target="_blank" rel="noopener">GitHub</a></div>
+      <div data-zh="本頁工具 100% 瀏覽器端運行・無追蹤 Cookie・無外部資料上傳" data-en="100% client-side tools · Zero tracking cookies · Zero data uploaded">本頁工具 100% 瀏覽器端運行・無追蹤 Cookie・無外部資料上傳</div>
+    </footer>
+  </div>
+
+  <script src="./qa-tools.js"></script>
+  <script>
+    const qa = window.VesperQATools;
+    let lang = "zh";
+    let lastCleanedCsv = "";
+    let lastSrt = "";
+    let lastVtt = "";
+
+    const SAMPLE_SUB = [
+      "1",
+      "00:00:00,500 --> 00:00:03,000",
+      "歡迎來到今天的實務分享",
+      "今天我們要一起拆解字幕時間碼常見的三個問題",
+      "",
+      "2",
+      "00:00:02,700 --> 00:00:03,200",
+      "，行首標點與停留過短還有造字\uE001測試"
+    ].join("\n");
+
+    const SAMPLE_FOOD = [
+      "品名：開心果乳酪抹醬（合成測試範例）",
+      "成分：開心果醬、cream cheese、奶油、糖、5`-次黃嘌呤核\uE0C6磷酸二鈉",
+      "食品業登錄字號：F-20228022300000-1",
+      "本產品已投保富邦責任意外險",
+      "營養標示（每100公克）：熱量 420 大卡、蛋白質 8g、脂肪 30g、飽和脂肪 32g、碳水化合物 18g、糖 22g"
+    ].join("\n");
+
+    const SAMPLE_CSV = [
+      "order_id,customer_name,email,order_date,amount_twd,status",
+      "ORD-1001, 王小明 ,ming@example.com,2026-11-20,1200,paid",
+      'ORD-1002,林小華,hua@example.com,2026/11/21," 1,500 ",paid',
+      'ORD-1002,林小華,hua@example.com,2026/11/21," 1,500 ",paid',
+      "ORD-1003,陳大文,bad-email-format,2026-11-22,850,pending",
+      "ORD-1004,張美美,mei@example.com,,2400,paid",
+      "ORD-1005,　李志明　,lee＠example.com,2026-11-25,-300,refunded"
+    ].join("\n");
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    }
+
+    function renderFindings(box, findings, emptyMsg) {
+      if (!findings.length) {
+        box.innerHTML = `<div class="finding-item"><span class="pill pill-ok">PASS</span>${esc(emptyMsg)}</div>`;
+        return;
+      }
+      box.innerHTML = findings.map((f) => {
+        const cls = f.type === "err" ? "pill-err" : "pill-warn";
+        const lbl = f.type === "err" ? "ERROR" : (f.rule ? "WARN" : "CHECK");
+        return `<div class="finding-item"><span class="pill ${cls}">${lbl}</span>${esc(f.msg)}</div>`;
+      }).join("");
+    }
+
+    function downloadText(filename, content, mime) {
+      if (!content) return;
+      const blob = new Blob(["\uFEFF" + content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // Tab switching
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.getAttribute("data-tab");
+        document.querySelectorAll(".tab-btn").forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        ["sub", "food", "csv"].forEach((id) => {
+          document.getElementById("panel-" + id).classList.toggle("hidden", id !== target);
+        });
+      });
+    });
+
+    // Subtitle handlers
+    function runSubAudit() {
+      const res = qa.auditSubtitles(document.getElementById("subInput").value);
+      document.getElementById("subCues").textContent = res.cueCount;
+      document.getElementById("subErr").textContent = res.errorCount;
+      document.getElementById("subWarn").textContent = res.warningCount;
+      document.getElementById("subCps").textContent = res.maxCps;
+      lastSrt = res.cleanSrt;
+      lastVtt = res.cleanVtt;
+      document.getElementById("dlSrtBtn").disabled = !lastSrt;
+      document.getElementById("dlVttBtn").disabled = !lastVtt;
+      renderFindings(
+        document.getElementById("subFindings"),
+        res.findings,
+        res.cueCount ? "字幕格式、時間碼與閱讀速度均通過檢核。" : "請先貼上字幕內容或載入測試範例。"
+      );
+    }
+    document.getElementById("runSubBtn").addEventListener("click", runSubAudit);
+    document.getElementById("loadSubSampleBtn").addEventListener("click", () => {
+      document.getElementById("subInput").value = SAMPLE_SUB;
+      runSubAudit();
+    });
+    document.getElementById("dlSrtBtn").addEventListener("click", () => downloadText("vesper-checked.srt", lastSrt, "text/plain;charset=utf-8;"));
+    document.getElementById("dlVttBtn").addEventListener("click", () => downloadText("vesper-converted.vtt", lastVtt, "text/vtt;charset=utf-8;"));
+
+    // Food label handlers
+    function runFoodAudit() {
+      const res = qa.auditFoodCopy(document.getElementById("foodInput").value);
+      document.getElementById("foodAllergens").textContent = res.detectedAllergens.length;
+      document.getElementById("foodHigh").textContent = res.highCount;
+      document.getElementById("foodMed").textContent = res.medCount;
+      renderFindings(
+        document.getElementById("foodFindings"),
+        res.findings,
+        document.getElementById("foodInput").value.trim()
+          ? "未檢出常見過敏原漏標、數學矛盾或登錄字號格式問題。"
+          : "請先貼上商品頁文字或載入合成缺陷範例。"
+      );
+    }
+    document.getElementById("runFoodBtn").addEventListener("click", runFoodAudit);
+    document.getElementById("loadFoodSampleBtn").addEventListener("click", () => {
+      document.getElementById("foodInput").value = SAMPLE_FOOD;
+      runFoodAudit();
+    });
+
+    // CSV handlers
+    function clearCsvExport() {
+      lastCleanedCsv = "";
+      document.getElementById("downloadBtn").disabled = true;
+    }
+    function runCsvAudit() {
+      const raw = document.getElementById("csvInput").value;
+      const box = document.getElementById("findingsBox");
+      clearCsvExport();
+      ["stRows", "stClean", "stDup", "stIssues"].forEach((id) => (document.getElementById(id).textContent = "0"));
+      if (!raw.trim()) {
+        box.textContent = lang === "zh" ? "請先貼上 CSV/TSV 或點選「載入合成範例」。" : "Paste CSV/TSV or click 'Load Synthetic Sample' first.";
+        return;
+      }
+      try {
+        const res = qa.auditCsv(raw, lang);
+        document.getElementById("stRows").textContent = res.inputRows;
+        document.getElementById("stClean").textContent = res.cleanedRows;
+        document.getElementById("stDup").textContent = res.duplicates;
+        document.getElementById("stIssues").textContent = res.findings.length;
+        lastCleanedCsv = res.cleanedCsv;
+        document.getElementById("downloadBtn").disabled = false;
+        renderFindings(box, res.findings, lang === "zh" ? "未偵測到重複、缺漏或明顯格式異常。" : "No anomalies detected.");
+      } catch (err) {
+        box.textContent = err.message;
+      }
+    }
+    document.getElementById("loadSampleBtn").addEventListener("click", () => {
+      document.getElementById("csvInput").value = SAMPLE_CSV;
+      runCsvAudit();
+    });
+    document.getElementById("csvInput").addEventListener("input", clearCsvExport);
+    document.getElementById("runAuditBtn").addEventListener("click", runCsvAudit);
+    document.getElementById("downloadBtn").addEventListener("click", () => downloadText("vesper-cleaned.csv", lastCleanedCsv, "text/csv;charset=utf-8;"));
+
+    // Contact & language toggle
+    const contactCopyStatus = document.getElementById("contactCopyStatus");
+    const inquiryTemplate = document.getElementById("inquiryTpl");
+    const inquiryText = {
+      zh: inquiryTemplate.textContent,
+      en: document.getElementById("inquiryTplEn").content.textContent,
+    };
+    async function copyContactText(text) {
+      contactCopyStatus.textContent = "";
+      try {
+        await navigator.clipboard.writeText(text);
+        contactCopyStatus.textContent = lang === "zh" ? "已複製。" : "Copied.";
+      } catch {
+        contactCopyStatus.textContent = lang === "zh" ? "無法自動複製，請手動選取複製。" : "Clipboard unavailable; please copy manually.";
+      }
+    }
+    document.getElementById("copyEmailBtn").addEventListener("click", () => copyContactText("trytogetmoney53@gmail.com"));
+    document.getElementById("copyTplBtn").addEventListener("click", () => copyContactText(inquiryTemplate.textContent));
+
+    const langButton = document.getElementById("langBtn");
+    langButton.addEventListener("click", () => {
+      lang = lang === "zh" ? "en" : "zh";
+      contactCopyStatus.textContent = "";
+      inquiryTemplate.textContent = inquiryText[lang];
+      document.documentElement.lang = lang === "zh" ? "zh-Hant" : "en";
+      langButton.lang = lang === "zh" ? "en" : "zh-Hant";
+      langButton.textContent = lang === "zh" ? "English" : "繁體中文";
+      document.querySelectorAll("[data-zh][data-en]").forEach((el) => {
+        el.textContent = el.getAttribute("data-" + lang);
+      });
+    });
+  </script>
+</body>
+</html>
