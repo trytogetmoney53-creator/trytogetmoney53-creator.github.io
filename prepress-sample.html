@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>印前品檢報告｜trial.md</title>
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --muted:#94a3b8; --text:#f1f5f9; --border:#334155; --high:#ef4444; --med:#f59e0b; --low:#38bdf8; --accent:#10b981; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Microsoft JhengHei","PingFang TC",system-ui,sans-serif; background:var(--bg); color:var(--text); line-height:1.6; }
+  .wrap { max-width:1180px; margin:0 auto; padding:28px 20px 60px; }
+  header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:12px; border-bottom:1px solid var(--border); padding-bottom:16px; }
+  h1 { margin:0; font-size:1.55rem; }
+  .meta { color:var(--muted); font-size:0.9rem; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin:20px 0; }
+  .kpi { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px 16px; }
+  .kpi .label { color:var(--muted); font-size:0.82rem; }
+  .kpi .val { font-size:1.6rem; font-weight:700; margin-top:4px; }
+  .kpi.high .val { color:var(--high); } .kpi.med .val { color:var(--med); } .kpi.low .val { color:var(--low); }
+  .controls { display:flex; flex-wrap:wrap; gap:10px; margin:18px 0; align-items:center; }
+  button.chip { background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:999px; padding:6px 14px; cursor:pointer; font-size:0.88rem; }
+  button.chip.active { background:var(--accent); color:#042f2e; border-color:var(--accent); font-weight:700; }
+  input.search { flex:1; min-width:min(220px,100%); background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px 12px; font-size:0.92rem; }
+  .table-scroll { max-width:100%; overflow-x:auto; border-radius:10px; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border-radius:10px; overflow:hidden; font-size:0.9rem; }
+  th, td { padding:10px 12px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }
+  th { background:#0b1220; color:#cbd5e1; font-weight:600; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:6px; font-size:0.78rem; font-weight:700; }
+  .badge.HIGH { background:rgba(239,68,68,.2); color:#fca5a5; }
+  .badge.MEDIUM { background:rgba(245,158,11,.2); color:#fcd34d; }
+  .badge.LOW { background:rgba(56,189,248,.2); color:#7dd3fc; }
+  code { background:#0b1220; padding:2px 6px; border-radius:4px; font-size:0.84rem; }
+  .limits { margin-top:26px; background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px 20px; }
+  .limits h2 { margin:0 0 8px; font-size:1.05rem; }
+  .limits ul { margin:0; padding-left:20px; color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p><a href="./#demos">返回書稿品檢服務</a></p>
+  <header>
+    <div>
+      <h1>技術書稿印前品檢｜原創測試稿</h1>
+      <div class="meta">VESPER Alina Pre-Press QA v1.0 ・ 格式：markdown ・ 字數：564 ・ 耗時：0.97 ms</div>
+    </div>
+    <div class="meta">UTC 2026-12-02T07:25:13.255810+00:00</div>
+  </header>
+
+  <section class="kpis">
+    <div class="kpi"><div class="label">總檢出筆數</div><div class="val">6</div></div>
+    <div class="kpi high"><div class="label">HIGH 優先覆核</div><div class="val">4</div></div>
+    <div class="kpi med"><div class="label">MEDIUM 術語／結構</div><div class="val">1</div></div>
+    <div class="kpi low"><div class="label">LOW 排版／大小寫</div><div class="val">1</div></div>
+    <div class="kpi"><div class="label">圖表交叉參照核對</div><div class="val">2</div></div>
+    <div class="kpi"><div class="label">程式碼區塊檢查</div><div class="val">3</div></div>
+  </section>
+
+  <section class="controls">
+    <button class="chip active" data-sev="ALL">全部 (6)</button>
+    <button class="chip" data-sev="HIGH">HIGH (4)</button>
+    <button class="chip" data-sev="MEDIUM">MEDIUM (1)</button>
+    <button class="chip" data-sev="LOW">LOW (1)</button>
+    <input id="q" class="search" type="search" placeholder="搜尋位置、規則碼、術語或摘錄…" />
+  </section>
+
+  <div class="table-scroll" role="region" aria-label="品檢結果明細" tabindex="0">
+  <table>
+    <thead>
+      <tr><th>編號</th><th>嚴重度</th><th>類別</th><th>位置</th><th>問題摘錄</th><th>修正建議</th></tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+  </div>
+
+  <section class="limits">
+    <h2>誠實能力邊界與人工覆核清單</h2>
+    <ul><li>本工具列出需覆核的候選項目。編輯依稿件體例確認取捨、語意及版權。</li><li>PDF 若為掃描圖片或文字轉外框（Curves），系統會標示無法擷取文字，須由原稿（DOCX/InDesign）或人工覆核處理。</li><li>實體印刷色彩管理（CMYK/專色分色、圖片 DPI 解析度與 InDesign 字距微調）不在純文字／PDF 結構預檢範圍內。</li><li>程式碼區塊僅對 Python／JSON 執行靜態語法解析，不執行外部程式或保證執行期邏輯完全無誤。</li><li>交叉參照依送檢檔案內的標題核對。節錄稿的跨章參照須與全稿或圖表索引確認。</li></ul>
+  </section>
+</div>
+<script>
+const DEFECTS = [{"defect_id": "QA-0001", "severity": "HIGH", "category": "交叉參照", "rule": "XREF_BROKEN_REFERENCE", "location": "L4", "excerpt": "匯入流程如圖 1-9 所示。先確認欄位名稱，再檢查每列資料。檢查結果…", "suggestion": "內文參照「圖 1-9」，但稿件中找不到對應的「圖 1-9」標題。"}, {"defect_id": "QA-0002", "severity": "HIGH", "category": "未完成標記", "rule": "PLACEHOLDER_LEFTOVER", "location": "L32", "excerpt": "…，只記錄列號與原因。待來源人員核對後另存新版本（待補），再與原來的檢查表對照。", "suggestion": "稿件殘留未完成標記「待補」，發排前必須補齊或刪除。"}, {"defect_id": "QA-0003", "severity": "HIGH", "category": "程式碼品檢", "rule": "CODE_PYTHON_SYNTAX_ERROR", "location": "L18-L21 (code L2)", "excerpt": "return value.strip(", "suggestion": "Python 語法解析失敗：'(' was never closed。請確認是否誤植符號、缺括號或縮排斷裂。"}, {"defect_id": "QA-0004", "severity": "HIGH", "category": "程式碼品檢", "rule": "CODE_JSON_SYNTAX_ERROR", "location": "L28-L30 (code L1)", "excerpt": "{\"encoding\": \"utf-8\", \"id_column\": \"customer_id\",}", "suggestion": "JSON 語法解析失敗：Expecting property name enclosed in double quotes（常見原因：尾隨逗號、彎引號或單引號）。"}, {"defect_id": "QA-0005", "severity": "MEDIUM", "category": "台灣術語一致", "rule": "TERM_CROSS_STRAIT", "location": "L16", "excerpt": "維護這段 Python 代碼時，確認編號維持字串型態。", "suggestion": "「代碼」建議改為台灣技術書常用譯名「程式碼」（或依出版社術語表統一）。"}, {"defect_id": "QA-0006", "severity": "LOW", "category": "專有名詞大小寫", "rule": "TECH_PROPER_NOUN_CASING", "location": "L26", "excerpt": "維運人員可由 json 設定調整字元編碼與欄位對應。設定檔與輸入檔分開…", "suggestion": "專有名詞「json」建議統一官方大小寫「JSON」。"}];
+let currentSev = 'ALL';
+const tbody = document.getElementById('rows');
+const qInput = document.getElementById('q');
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function render() {
+  const q = qInput.value.trim().toLowerCase();
+  const filtered = DEFECTS.filter(d => (currentSev === 'ALL' || d.severity === currentSev) &&
+    (!q || [d.defect_id,d.category,d.rule,d.location,d.excerpt,d.suggestion].join(' ').toLowerCase().includes(q)));
+  tbody.innerHTML = filtered.map(d => `<tr>
+    <td><code>${esc(d.defect_id)}</code></td>
+    <td><span class="badge ${esc(d.severity)}">${esc(d.severity)}</span></td>
+    <td>${esc(d.category)}</td>
+    <td><code>${esc(d.location)}</code></td>
+    <td>${esc(d.excerpt)}</td>
+    <td>${esc(d.suggestion)}</td>
+  </tr>`).join('') || '<tr><td colspan="6" style="text-align:center;color:#94a3b8;">無符合條件之項目</td></tr>';
+}
+document.querySelectorAll('button.chip').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('button.chip').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentSev = btn.dataset.sev;
+  render();
+}));
+qInput.addEventListener('input', render);
+render();
+</script>
+</body>
+</html>
