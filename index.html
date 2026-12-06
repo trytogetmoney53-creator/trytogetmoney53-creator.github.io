@@ -187,9 +187,10 @@
 
       <div class="tabs" role="tablist" aria-label="QA Tools">
         <button class="tab-btn active" role="tab" aria-selected="true" data-tab="sub" data-zh="1. SRT / WebVTT 字幕體檢與轉檔" data-en="1. SRT / WebVTT Subtitle QA">1. SRT / WebVTT 字幕體檢與轉檔</button>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="web" data-zh="2. 網頁連結 / HTML 手機版快檢" data-en="2. HTML Link &amp; Mobile Meta QA">2. 網頁連結 / HTML 手機版快檢</button>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="food" data-zh="3. 台灣食品標示 / 商品頁快檢" data-en="3. Food Label &amp; Product QA">3. 台灣食品標示 / 商品頁快檢</button>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="csv" data-zh="4. CSV / 表格清洗快檢" data-en="4. CSV / Table Cleaner">4. CSV / 表格清洗快檢</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="podcast" data-zh="2. Podcast 時間軸 / Show Notes" data-en="2. Podcast Chapters &amp; Show Notes">2. Podcast 時間軸 / Show Notes</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="web" data-zh="3. 網頁連結 / HTML 手機版快檢" data-en="3. HTML Link &amp; Mobile Meta QA">3. 網頁連結 / HTML 手機版快檢</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="food" data-zh="4. 台灣食品標示 / 商品頁快檢" data-en="4. Food Label &amp; Product QA">4. 台灣食品標示 / 商品頁快檢</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="csv" data-zh="5. CSV / 表格清洗快檢" data-en="5. CSV / Table Cleaner">5. CSV / 表格清洗快檢</button>
       </div>
 
       <!-- Panel 1: Subtitle QA -->
@@ -210,6 +211,25 @@
           <div class="stat"><div class="stat-num" id="subCps">-</div><div class="stat-label" data-zh="最高字速 (字/秒)" data-en="Peak CPS">最高字速 (字/秒)</div></div>
         </div>
         <div class="findings" id="subFindings" data-zh="點選「載入雙語測試字幕」或上傳檔案即可檢查時間碼重疊、單卡停留過短、超過兩行及行首孤立標點。" data-en="Click 'Load Sample SRT' or upload a file to inspect overlaps, reading speed, line width, and VTT conversion.">點選「載入雙語測試字幕」或上傳檔案即可檢查時間碼重疊、單卡停留過短、超過兩行及行首孤立標點。</div>
+      </div>
+
+      <!-- Panel 5: Podcast Show Notes & Chapters QA -->
+      <div class="tool-box hidden" id="panel-podcast">
+        <textarea id="podcastInput" aria-label="Podcast Show Notes input" placeholder="貼上單集 Show Notes 或章節時間軸（如 00:00 開場、03:15 來賓觀點），自動檢核遞增順序並產生 Podcasting 2.0 chapters.json..."></textarea>
+        <div class="tool-actions">
+          <button class="btn btn-primary" id="runPodcastBtn" type="button" data-zh="執行 Show Notes 體檢" data-en="Audit Show Notes">執行 Show Notes 體檢</button>
+          <label class="btn" style="cursor:pointer;"><span data-zh="上傳文字 / RSS 片段" data-en="Upload .txt/.md">上傳文字 / RSS 片段</span><input id="podcastFileInput" type="file" accept=".txt,.md,.xml" class="hidden" /></label>
+          <button class="btn" id="loadPodcastSampleBtn" type="button" data-zh="載入測試單集" data-en="Load Sample Episode">載入測試單集</button>
+          <button class="btn" id="copyPodcastReportBtn" type="button" disabled data-zh="複製體檢報告" data-en="Copy Report">複製體檢報告</button>
+          <button class="btn" id="dlChaptersBtn" type="button" disabled data-zh="匯出 chapters.json" data-en="Download chapters.json">匯出 chapters.json</button>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="stat-num" id="podChars">-</div><div class="stat-label" data-zh="簡介字數" data-en="Characters">簡介字數</div></div>
+          <div class="stat"><div class="stat-num" id="podChapters">-</div><div class="stat-label" data-zh="章節時間軸數" data-en="Chapters">章節時間軸數</div></div>
+          <div class="stat"><div class="stat-num" id="podErr" style="color:var(--danger)">-</div><div class="stat-label" data-zh="缺漏／順序錯誤" data-en="Errors">缺漏／順序錯誤</div></div>
+          <div class="stat"><div class="stat-num" id="podWarn" style="color:var(--warn)">-</div><div class="stat-label" data-zh="摘要／連結建議" data-en="Warnings">摘要／連結建議</div></div>
+        </div>
+        <div class="findings" id="podcastFindings" data-zh="支援檢查時間軸是否缺少 00:00 或倒序、字數過短、缺少外部連結與殘留 HTML 標籤，並可直接匯出 Podcasting 2.0 標準 chapters.json。" data-en="Checks missing/out-of-order timestamps, short descriptions, missing links, raw HTML tags, and exports Podcasting 2.0 chapters.json.">支援檢查時間軸是否缺少 00:00 或倒序、字數過短、缺少外部連結與殘留 HTML 標籤，並可直接匯出 Podcasting 2.0 標準 chapters.json。</div>
       </div>
 
       <!-- Panel 2: Web HTML & Contact Link QA -->
@@ -424,14 +444,15 @@ For the first inquiry, share only a public URL or small redacted sample.</templa
     </footer>
   </div>
 
-  <script src="./qa-tools.js?v=3.3"></script>
+  <script src="./qa-tools.js?v=3.4"></script>
   <script>
     const qa = window.VesperQATools;
     let lang = "zh";
     let lastCleanedCsv = "";
     let lastSrt = "";
     let lastVtt = "";
-    const lastReports = { sub: "", web: "", food: "", csv: "" };
+    let lastChaptersJson = "";
+    const lastReports = { sub: "", podcast: "", web: "", food: "", csv: "" };
 
     function setReportReady(key, btnId, res) {
       lastReports[key] = res ? qa.formatAuditReport(key, res) : "";
@@ -461,6 +482,12 @@ For the first inquiry, share only a public URL or small redacted sample.</templa
       "2",
       "00:00:02,700 --> 00:00:03,200",
       "，行首標點與停留過短還有造字\uE001測試"
+    ].join("\n");
+
+    const SAMPLE_PODCAST = [
+      "01:20 為什麼很多單集沒有時間軸會流失搜尋流量",
+      "01:10 時間倒序示範（系統會自動標記錯誤）",
+      "<p>本集節目尚未補上完整摘要與 00:00 開場，待補來賓資訊。</p>"
     ].join("\n");
 
     const SAMPLE_FOOD = [
@@ -521,13 +548,13 @@ For the first inquiry, share only a public URL or small redacted sample.</templa
 
     // Tab switching
     function activateTab(target) {
-      if (!["sub", "web", "food", "csv"].includes(target)) return;
+      if (!["sub", "podcast", "web", "food", "csv"].includes(target)) return;
       document.querySelectorAll(".tab-btn").forEach((b) => {
         const active = b.getAttribute("data-tab") === target;
         b.classList.toggle("active", active);
         b.setAttribute("aria-selected", active ? "true" : "false");
       });
-      ["sub", "web", "food", "csv"].forEach((id) => {
+      ["sub", "podcast", "web", "food", "csv"].forEach((id) => {
         document.getElementById("panel-" + id).classList.toggle("hidden", id !== target);
       });
     }
@@ -561,6 +588,33 @@ For the first inquiry, share only a public URL or small redacted sample.</templa
     document.getElementById("copySubReportBtn").addEventListener("click", () => copyReport("sub", "copySubReportBtn"));
     document.getElementById("dlSrtBtn").addEventListener("click", () => downloadText("vesper-checked.srt", lastSrt, "text/plain;charset=utf-8;"));
     document.getElementById("dlVttBtn").addEventListener("click", () => downloadText("vesper-converted.vtt", lastVtt, "text/vtt;charset=utf-8;"));
+
+    // Podcast Show Notes handlers
+    function runPodcastAudit() {
+      const raw = document.getElementById("podcastInput").value;
+      const res = qa.auditPodcastNotes(raw);
+      document.getElementById("podChars").textContent = res.charCount;
+      document.getElementById("podChapters").textContent = res.chapterCount;
+      document.getElementById("podErr").textContent = res.errorCount;
+      document.getElementById("podWarn").textContent = res.warningCount;
+      lastChaptersJson = res.chaptersJson;
+      document.getElementById("dlChaptersBtn").disabled = !lastChaptersJson;
+      setReportReady("podcast", "copyPodcastReportBtn", raw.trim() ? res : null);
+      renderFindings(
+        document.getElementById("podcastFindings"),
+        res.findings,
+        raw.trim()
+          ? "時間軸順序、摘要長度與外部連結均通過檢核，可直接使用或匯出 chapters.json。"
+          : "請先貼上單集 Show Notes 或點選「載入測試單集」。"
+      );
+    }
+    document.getElementById("runPodcastBtn").addEventListener("click", runPodcastAudit);
+    document.getElementById("loadPodcastSampleBtn").addEventListener("click", () => {
+      document.getElementById("podcastInput").value = SAMPLE_PODCAST;
+      runPodcastAudit();
+    });
+    document.getElementById("copyPodcastReportBtn").addEventListener("click", () => copyReport("podcast", "copyPodcastReportBtn"));
+    document.getElementById("dlChaptersBtn").addEventListener("click", () => downloadText("chapters.json", lastChaptersJson, "application/json;charset=utf-8;"));
 
     // Web HTML handlers
     function runWebAudit() {
@@ -718,6 +772,7 @@ For the first inquiry, share only a public URL or small redacted sample.</templa
       });
     }
     wireFileUpload("subFileInput", "subInput", runSubAudit);
+    wireFileUpload("podcastFileInput", "podcastInput", runPodcastAudit);
     wireFileUpload("webFileInput", "webInput", runWebAudit);
     wireFileUpload("foodFileInput", "foodInput", runFoodAudit);
     wireFileUpload("csvFileInput", "csvInput", runCsvAudit);
