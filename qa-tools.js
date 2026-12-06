@@ -1173,6 +1173,7 @@
       if (!document.title || !document.title.trim()) errs.push("缺少非空白 <title>");
       var links = document.querySelectorAll("a");
       links.forEach(function (a, i) {
+        if (a.id === "bookmarkletLink" || a.closest("#" + id)) return;
         var h = (a.getAttribute("href") || "").trim();
         var vis = (a.innerText || a.textContent || "").replace(/\s+/g, " ").trim();
         var visMail = vis.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
