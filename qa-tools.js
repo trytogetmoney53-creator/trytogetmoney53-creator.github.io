@@ -400,6 +400,25 @@
   }
 
   // ---------- 4. Web Page HTML, Contact Links & Mobile Meta QA ----------
+  function normalizePhoneDigits(s) {
+    let d = String(s ?? "").replace(/\D/g, "");
+    if (d.startsWith("886") && d.length >= 11) {
+      d = "0" + d.slice(3);
+    }
+    return d;
+  }
+
+  function extractPhoneTokens(text) {
+    const matches = String(text ?? "").match(/(?:\+?\d[\d\s().-]{6,}\d)/g) || [];
+    return matches.filter((cand) => {
+      const t = cand.trim();
+      if (/^\d{4}[-/]\d{1,2}[-/]\d{1,2}$/.test(t)) return false;
+      const digits = t.replace(/\D/g, "");
+      if (digits.length < 7 || digits.length > 15) return false;
+      return /^0\d/.test(digits) || t.startsWith("+") || /[-()\s]/.test(t);
+    });
+  }
+
   function auditWebHtml(rawHtml) {
     const raw = String(rawHtml ?? "").trim();
     const findings = [];
@@ -433,12 +452,14 @@
       findings.push({ type: "warn", rule: "HTML_MISSING_META_DESC", msg: "缺少有效 <meta name=\"description\"> 摘要說明。" });
     }
 
-    const anchorRegex = /<a\b([^>]*)>/gi;
+    const anchorRegex = /<a\b([^>]*)>((?:(?!<\/?a\b)[\s\S])*?)<\/a>|<a\b([^>]*)>/gi;
     let linkCount = 0;
     let m;
     while ((m = anchorRegex.exec(bodyScanHtml)) !== null) {
       linkCount++;
-      const attrs = m[1];
+      const attrs = m[1] ?? m[3] ?? "";
+      const innerHtml = m[2] ?? "";
+      const visibleText = innerHtml.replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
       const hrefMatch = attrs.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
       const href = hrefMatch ? (hrefMatch[1] ?? hrefMatch[2] ?? hrefMatch[3] ?? "").trim() : null;
       if (href === null || href === "") {
@@ -447,6 +468,34 @@
         findings.push({ type: "warn", rule: "LINK_PLACEHOLDER_HREF", msg: `第 ${linkCount} 個 <a> 連結使用占位目標 "${href}"，點擊無實質跳轉。` });
       } else if (/^(?:tel|mailto):\s*$/i.test(href)) {
         findings.push({ type: "err", rule: "LINK_EMPTY_CONTACT_URI", msg: `第 ${linkCount} 個聯絡連結為空白 "${href}"，訪客點擊無法撥號或寄信。` });
+      } else if (/^tel:/i.test(href)) {
+        const telTarget = href.slice(4).split(/[?;]/)[0].trim();
+        const emailInText = visibleText.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
+        const phonesInText = extractPhoneTokens(visibleText);
+        if (emailInText && !phonesInText.length) {
+          findings.push({ type: "err", rule: "LINK_CONTACT_MISMATCH", msg: `第 ${linkCount} 個聯絡連結顯示信箱 "${emailInText[0]}"，但實際目標為撥號 "${href}"。` });
+        } else if (phonesInText.length === 1) {
+          const textDigits = normalizePhoneDigits(phonesInText[0]);
+          const hrefDigits = normalizePhoneDigits(telTarget);
+          if (textDigits && hrefDigits && textDigits !== hrefDigits) {
+            findings.push({ type: "err", rule: "LINK_CONTACT_MISMATCH", msg: `第 ${linkCount} 個電話連結顯示 "${phonesInText[0].trim()}"，但實際撥號目標為 "${telTarget}"。` });
+          }
+        }
+      } else if (/^mailto:/i.test(href)) {
+        const mailTarget = href.slice(7).split("?")[0].trim();
+        const emailInText = visibleText.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
+        const phonesInText = extractPhoneTokens(visibleText);
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mailTarget)) {
+          findings.push({
+            type: "err",
+            rule: "LINK_CONTACT_MISMATCH",
+            msg: `第 ${linkCount} 個郵件連結 mailto: 指向無效目標 "${mailTarget}"${phonesInText.length ? `（顯示文字為電話 "${phonesInText[0].trim()}"）` : ""}。`,
+          });
+        } else if (phonesInText.length && !emailInText) {
+          findings.push({ type: "err", rule: "LINK_CONTACT_MISMATCH", msg: `第 ${linkCount} 個聯絡連結顯示電話 "${phonesInText[0].trim()}"，但實際目標為郵件 "${href}"。` });
+        } else if (emailInText && emailInText[0].toLowerCase() !== mailTarget.toLowerCase()) {
+          findings.push({ type: "err", rule: "LINK_CONTACT_MISMATCH", msg: `第 ${linkCount} 個郵件連結顯示信箱 "${emailInText[0]}"，但實際寄信目標為 "${mailTarget}"。` });
+        }
       } else if (/^http:\/\//i.test(href) && !/^http:\/\/(?:localhost|127\.0\.0\.1|example\.com)/i.test(href)) {
         findings.push({ type: "warn", rule: "LINK_INSECURE_HTTP", msg: `第 ${linkCount} 個外部連結使用未加密 http://（建議確認是否支援 https://）：${href.slice(0, 60)}` });
       }
