@@ -469,7 +469,10 @@
       } else if (/^(?:tel|mailto):\s*$/i.test(href)) {
         findings.push({ type: "err", rule: "LINK_EMPTY_CONTACT_URI", msg: `第 ${linkCount} 個聯絡連結為空白 "${href}"，訪客點擊無法撥號或寄信。` });
       } else if (/^tel:/i.test(href)) {
-        const telTarget = href.slice(4).split(/[?;]/)[0].trim();
+        let telTarget = href.slice(4).split(/[?;]/)[0].trim();
+        try {
+          telTarget = decodeURIComponent(telTarget).trim();
+        } catch {}
         const emailInText = visibleText.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
         const phonesInText = extractPhoneTokens(visibleText);
         if (emailInText && !phonesInText.length) {
@@ -496,6 +499,8 @@
         } else if (emailInText && emailInText[0].toLowerCase() !== mailTarget.toLowerCase()) {
           findings.push({ type: "err", rule: "LINK_CONTACT_MISMATCH", msg: `第 ${linkCount} 個郵件連結顯示信箱 "${emailInText[0]}"，但實際寄信目標為 "${mailTarget}"。` });
         }
+      } else if (/^https?:\/\/www\.www\./i.test(href)) {
+        findings.push({ type: "err", rule: "URL_DOUBLE_WWW_TYPO", msg: `第 ${linkCount} 個連結網址誤植重複「www.www.」子網域，點擊將無法連線：${href.slice(0, 70)}` });
       } else if (/^http:\/\//i.test(href) && !/^http:\/\/(?:localhost|127\.0\.0\.1|example\.com)/i.test(href)) {
         findings.push({ type: "warn", rule: "LINK_INSECURE_HTTP", msg: `第 ${linkCount} 個外部連結使用未加密 http://（建議確認是否支援 https://）：${href.slice(0, 60)}` });
       }
@@ -510,7 +515,9 @@
         findings.push({ type: "warn", rule: "IMG_MISSING_ALT", msg: `第 ${imgIdx} 張 <img> 缺少 alt 替代文字（影響 SEO 與無障礙讀取）。` });
       }
       const srcMatch = attrs.match(/\bsrc\s*=\s*["']([^"']*)["']/i);
-      if (srcMatch && /^http:\/\//i.test(srcMatch[1]) && !/^http:\/\/(?:localhost|127\.0\.0\.1|example\.com)/i.test(srcMatch[1])) {
+      if (srcMatch && /^https?:\/\/www\.www\./i.test(srcMatch[1])) {
+        findings.push({ type: "err", rule: "URL_DOUBLE_WWW_TYPO", msg: `第 ${imgIdx} 張圖片網址誤植重複「www.www.」子網域，將導致破圖：${srcMatch[1].slice(0, 70)}` });
+      } else if (srcMatch && /^http:\/\//i.test(srcMatch[1]) && !/^http:\/\/(?:localhost|127\.0\.0\.1|example\.com)/i.test(srcMatch[1])) {
         findings.push({ type: "err", rule: "IMG_MIXED_CONTENT", msg: `第 ${imgIdx} 張圖片使用 http:// 混合內容，HTTPS 網站可能無法顯示。` });
       }
     }
