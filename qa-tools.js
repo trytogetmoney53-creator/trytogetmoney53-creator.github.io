@@ -401,11 +401,15 @@
 
   // ---------- 4. Web Page HTML, Contact Links & Mobile Meta QA ----------
   function auditWebHtml(rawHtml) {
-    const html = String(rawHtml ?? "").trim();
+    const raw = String(rawHtml ?? "").trim();
     const findings = [];
-    if (!html) {
+    if (!raw) {
       return { linkCount: 0, errorCount: 0, warningCount: 0, findings: [] };
     }
+    const html = raw.replace(/<!--[\s\S]*?-->/g, "");
+    const bodyScanHtml = html
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "");
 
     const hasLang = /<html\b[^>]*\blang\s*=\s*["'][^"']+["']/i.test(html);
     if (!hasLang) {
@@ -432,7 +436,7 @@
     const anchorRegex = /<a\b([^>]*)>/gi;
     let linkCount = 0;
     let m;
-    while ((m = anchorRegex.exec(html)) !== null) {
+    while ((m = anchorRegex.exec(bodyScanHtml)) !== null) {
       linkCount++;
       const attrs = m[1];
       const hrefMatch = attrs.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
@@ -450,7 +454,7 @@
 
     const imgRegex = /<img\b([^>]*)>/gi;
     let imgIdx = 0;
-    while ((m = imgRegex.exec(html)) !== null) {
+    while ((m = imgRegex.exec(bodyScanHtml)) !== null) {
       imgIdx++;
       const attrs = m[1];
       if (!/\balt\s*=\s*["'][^"']*["']/i.test(attrs)) {
@@ -472,6 +476,40 @@
     };
   }
 
+  function formatAuditReport(toolKey, result) {
+    if (!result || !Array.isArray(result.findings)) return "";
+    const titles = {
+      sub: "SRT / WebVTT 字幕體檢",
+      web: "網頁 HTML 與聯絡連結快檢",
+      food: "台灣食品標示與文案快檢",
+      csv: "CSV / TSV 表格品質檢查",
+    };
+    const label = titles[toolKey] || "線上品檢結果";
+    const lines = [`【Vesper Alina｜${label}報告】`];
+    if (toolKey === "sub") {
+      lines.push(`統計：共 ${result.cueCount} 段｜錯誤 ${result.errorCount}｜提醒 ${result.warningCount}｜最高字速 ${result.maxCps} 字/秒`);
+    } else if (toolKey === "web") {
+      lines.push(`統計：掃描 ${result.linkCount} 個連結｜致命/空白 ${result.errorCount}｜SEO/提醒 ${result.warningCount}`);
+    } else if (toolKey === "food") {
+      lines.push(`統計：偵測過敏原 ${result.detectedAllergens.length} 類｜高風險 ${result.highCount}｜待確認 ${result.medCount}`);
+    } else if (toolKey === "csv") {
+      lines.push(`統計：輸入 ${result.inputRows} 列 → 清洗保留 ${result.cleanedRows} 列｜重複 ${result.duplicates}｜標記項 ${result.findings.length}`);
+    }
+    if (!result.findings.length) {
+      lines.push("結果：PASS（未偵測到常見異常項）");
+    } else {
+      lines.push("待確認／待修明細（前 10 項）：");
+      result.findings.slice(0, 10).forEach((f, idx) => {
+        lines.push(`${idx + 1}. [${f.type === "err" ? "ERROR" : "CHECK"}] ${f.msg}`);
+      });
+      if (result.findings.length > 10) {
+        lines.push(`...尚有 ${result.findings.length - 10} 項`);
+      }
+    }
+    lines.push("工具入口：https://trytogetmoney53-creator.github.io/ ｜試單洽詢：trytogetmoney53@gmail.com");
+    return lines.join("\n");
+  }
+
   return {
     toHalfWidth,
     csvEscape,
@@ -482,5 +520,6 @@
     auditSubtitles,
     auditFoodCopy,
     auditWebHtml,
+    formatAuditReport,
   };
 });
