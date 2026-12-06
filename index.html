@@ -10,6 +10,26 @@
   <meta property="og:title" content="Vesper Alina｜4 合 1 免費線上品檢工具與固定範圍小修試單" />
   <meta property="og:description" content="100% 瀏覽器端運行：字幕時間碼體檢轉檔、網頁 HTML/聯絡連結與手機 Meta 快檢、台灣食品標示快檢、CSV 表格清洗。" />
   <meta property="og:url" content="https://trytogetmoney53-creator.github.io/" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Vesper Alina 免費線上品檢工作台",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Web Browser",
+    "url": "https://trytogetmoney53-creator.github.io/",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "TWD"
+    },
+    "provider": {
+      "@type": "Organization",
+      "name": "Vesper Alina",
+      "email": "trytogetmoney53@gmail.com"
+    }
+  }
+  </script>
   <style>
     :root {
       --bg: #0b0f17;
@@ -177,6 +197,7 @@
         <div class="tool-actions">
           <button class="btn btn-primary" id="runSubBtn" type="button" data-zh="執行字幕體檢" data-en="Audit Subtitles">執行字幕體檢</button>
           <button class="btn" id="loadSubSampleBtn" type="button" data-zh="載入雙語測試字幕" data-en="Load Sample SRT">載入雙語測試字幕</button>
+          <button class="btn" id="copySubReportBtn" type="button" disabled data-zh="複製體檢報告" data-en="Copy Report">複製體檢報告</button>
           <button class="btn" id="dlSrtBtn" type="button" disabled data-zh="匯出整理後 .srt" data-en="Download .srt">匯出整理後 .srt</button>
           <button class="btn" id="dlVttBtn" type="button" disabled data-zh="轉檔下載 .vtt" data-en="Convert &amp; Download .vtt">轉檔下載 .vtt</button>
         </div>
@@ -195,6 +216,7 @@
         <div class="tool-actions">
           <button class="btn btn-primary" id="runWebBtn" type="button" data-zh="執行網頁體檢" data-en="Audit HTML &amp; Links">執行網頁體檢</button>
           <button class="btn" id="loadWebSampleBtn" type="button" data-zh="載入問題 HTML 範例" data-en="Load Sample HTML">載入問題 HTML 範例</button>
+          <button class="btn" id="copyWebReportBtn" type="button" disabled data-zh="複製體檢報告" data-en="Copy Report">複製體檢報告</button>
         </div>
         <div class="stats">
           <div class="stat"><div class="stat-num" id="webLinks">-</div><div class="stat-label" data-zh="掃描連結數 (&lt;a&gt;)" data-en="Links Scanned">掃描連結數 (&lt;a&gt;)</div></div>
@@ -210,6 +232,7 @@
         <div class="tool-actions">
           <button class="btn btn-primary" id="runFoodBtn" type="button" data-zh="執行標示與文案檢查" data-en="Check Food Copy">執行標示與文案檢查</button>
           <button class="btn" id="loadFoodSampleBtn" type="button" data-zh="載入合成缺陷範例" data-en="Load Sample Copy">載入合成缺陷範例</button>
+          <button class="btn" id="copyFoodReportBtn" type="button" disabled data-zh="複製體檢報告" data-en="Copy Report">複製體檢報告</button>
         </div>
         <div class="stats">
           <div class="stat"><div class="stat-num" id="foodAllergens">-</div><div class="stat-label" data-zh="偵測過敏原類別" data-en="Allergens Found">偵測過敏原類別</div></div>
@@ -225,6 +248,7 @@
         <div class="tool-actions">
           <button class="btn btn-primary" id="runAuditBtn" type="button" data-zh="執行品質檢查與清洗" data-en="Run Audit &amp; Clean">執行品質檢查與清洗</button>
           <button class="btn" id="loadSampleBtn" type="button" data-zh="載入合成範例" data-en="Load Synthetic Sample">載入合成範例</button>
+          <button class="btn" id="copyCsvReportBtn" type="button" disabled data-zh="複製體檢報告" data-en="Copy Report">複製體檢報告</button>
           <button class="btn" id="downloadBtn" type="button" disabled data-zh="下載清洗後 CSV" data-en="Download Cleaned CSV">下載清洗後 CSV</button>
         </div>
         <div class="stats">
@@ -374,6 +398,26 @@ For the first inquiry, share only a public URL or small redacted sample.</templa
     let lastCleanedCsv = "";
     let lastSrt = "";
     let lastVtt = "";
+    const lastReports = { sub: "", web: "", food: "", csv: "" };
+
+    function setReportReady(key, btnId, res) {
+      lastReports[key] = res ? qa.formatAuditReport(key, res) : "";
+      document.getElementById(btnId).disabled = !lastReports[key];
+    }
+
+    async function copyReport(key, btnId) {
+      const text = lastReports[key];
+      if (!text) return;
+      const btn = document.getElementById(btnId);
+      const orig = btn.textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = lang === "zh" ? "已複製報告" : "Report Copied";
+        setTimeout(() => { btn.textContent = btn.getAttribute("data-" + lang) || orig; }, 1800);
+      } catch {
+        btn.textContent = lang === "zh" ? "請手動複製明細" : "Copy Unavailable";
+      }
+    }
 
     const SAMPLE_SUB = [
       "1",
@@ -467,6 +511,7 @@ For the first inquiry, share only a public URL or small redacted sample.</templa
       lastVtt = res.cleanVtt;
       document.getElementById("dlSrtBtn").disabled = !lastSrt;
       document.getElementById("dlVttBtn").disabled = !lastVtt;
+      setReportReady("sub", "copySubReportBtn", res.cueCount ? res : null);
       renderFindings(
         document.getElementById("subFindings"),
         res.findings,
@@ -478,6 +523,7 @@ For the first inquiry, share only a public URL or small redacted sample.</templa
       document.getElementById("subInput").value = SAMPLE_SUB;
       runSubAudit();
     });
+    document.getElementById("copySubReportBtn").addEventListener("click", () => copyReport("sub", "copySubReportBtn"));
     document.getElementById("dlSrtBtn").addEventListener("click", () => downloadText("vesper-checked.srt", lastSrt, "text/plain;charset=utf-8;"));
     document.getElementById("dlVttBtn").addEventListener("click", () => downloadText("vesper-converted.vtt", lastVtt, "text/vtt;charset=utf-8;"));
 
@@ -488,6 +534,7 @@ For the first inquiry, share only a public URL or small redacted sample.</templa
       document.getElementById("webLinks").textContent = res.linkCount;
       document.getElementById("webErr").textContent = res.errorCount;
       document.getElementById("webWarn").textContent = res.warningCount;
+      setReportReady("web", "copyWebReportBtn", raw.trim() ? res : null);
       renderFindings(
         document.getElementById("webFindings"),
         res.findings,
@@ -501,17 +548,20 @@ For the first inquiry, share only a public URL or small redacted sample.</templa
       document.getElementById("webInput").value = SAMPLE_WEB;
       runWebAudit();
     });
+    document.getElementById("copyWebReportBtn").addEventListener("click", () => copyReport("web", "copyWebReportBtn"));
 
     // Food label handlers
     function runFoodAudit() {
-      const res = qa.auditFoodCopy(document.getElementById("foodInput").value);
+      const raw = document.getElementById("foodInput").value;
+      const res = qa.auditFoodCopy(raw);
       document.getElementById("foodAllergens").textContent = res.detectedAllergens.length;
       document.getElementById("foodHigh").textContent = res.highCount;
       document.getElementById("foodMed").textContent = res.medCount;
+      setReportReady("food", "copyFoodReportBtn", raw.trim() ? res : null);
       renderFindings(
         document.getElementById("foodFindings"),
         res.findings,
-        document.getElementById("foodInput").value.trim()
+        raw.trim()
           ? "未檢出常見過敏原漏標、數學矛盾或登錄字號格式問題。"
           : "請先貼上商品頁文字或載入合成缺陷範例。"
       );
@@ -521,11 +571,13 @@ For the first inquiry, share only a public URL or small redacted sample.</templa
       document.getElementById("foodInput").value = SAMPLE_FOOD;
       runFoodAudit();
     });
+    document.getElementById("copyFoodReportBtn").addEventListener("click", () => copyReport("food", "copyFoodReportBtn"));
 
     // CSV handlers
     function clearCsvExport() {
       lastCleanedCsv = "";
       document.getElementById("downloadBtn").disabled = true;
+      setReportReady("csv", "copyCsvReportBtn", null);
     }
     function runCsvAudit() {
       const raw = document.getElementById("csvInput").value;
@@ -544,6 +596,7 @@ For the first inquiry, share only a public URL or small redacted sample.</templa
         document.getElementById("stIssues").textContent = res.findings.length;
         lastCleanedCsv = res.cleanedCsv;
         document.getElementById("downloadBtn").disabled = false;
+        setReportReady("csv", "copyCsvReportBtn", res);
         renderFindings(box, res.findings, lang === "zh" ? "未偵測到重複、缺漏或明顯格式異常。" : "No anomalies detected.");
       } catch (err) {
         box.textContent = err.message;
@@ -555,6 +608,7 @@ For the first inquiry, share only a public URL or small redacted sample.</templa
     });
     document.getElementById("csvInput").addEventListener("input", clearCsvExport);
     document.getElementById("runAuditBtn").addEventListener("click", runCsvAudit);
+    document.getElementById("copyCsvReportBtn").addEventListener("click", () => copyReport("csv", "copyCsvReportBtn"));
     document.getElementById("downloadBtn").addEventListener("click", () => downloadText("vesper-cleaned.csv", lastCleanedCsv, "text/csv;charset=utf-8;"));
 
     // Contact & language toggle
