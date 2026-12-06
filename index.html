@@ -487,18 +487,19 @@ For the first inquiry, share only a public URL or small redacted sample.</templa
     }
 
     // Tab switching
-    document.querySelectorAll(".tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const target = btn.getAttribute("data-tab");
-        document.querySelectorAll(".tab-btn").forEach((b) => {
-          const active = b === btn;
-          b.classList.toggle("active", active);
-          b.setAttribute("aria-selected", active ? "true" : "false");
-        });
-        ["sub", "web", "food", "csv"].forEach((id) => {
-          document.getElementById("panel-" + id).classList.toggle("hidden", id !== target);
-        });
+    function activateTab(target) {
+      if (!["sub", "web", "food", "csv"].includes(target)) return;
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        const active = b.getAttribute("data-tab") === target;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-selected", active ? "true" : "false");
       });
+      ["sub", "web", "food", "csv"].forEach((id) => {
+        document.getElementById("panel-" + id).classList.toggle("hidden", id !== target);
+      });
+    }
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => activateTab(btn.getAttribute("data-tab")));
     });
 
     // Subtitle handlers
@@ -632,8 +633,9 @@ For the first inquiry, share only a public URL or small redacted sample.</templa
     document.getElementById("copyTplBtn").addEventListener("click", () => copyContactText(inquiryTemplate.textContent));
 
     const langButton = document.getElementById("langBtn");
-    langButton.addEventListener("click", () => {
-      lang = lang === "zh" ? "en" : "zh";
+    function applyLanguage(nextLang) {
+      if (nextLang !== "zh" && nextLang !== "en") return;
+      lang = nextLang;
       contactCopyStatus.textContent = "";
       inquiryTemplate.textContent = inquiryText[lang];
       document.documentElement.lang = lang === "zh" ? "zh-Hant" : "en";
@@ -642,7 +644,14 @@ For the first inquiry, share only a public URL or small redacted sample.</templa
       document.querySelectorAll("[data-zh][data-en]").forEach((el) => {
         el.textContent = el.getAttribute("data-" + lang);
       });
-    });
+    }
+    langButton.addEventListener("click", () => applyLanguage(lang === "zh" ? "en" : "zh"));
+
+    const initialParams = new URLSearchParams(window.location.search);
+    const initialLang = initialParams.get("lang");
+    if (initialLang === "en" || initialLang === "zh") applyLanguage(initialLang);
+    const initialTab = initialParams.get("tab");
+    if (initialTab) activateTab(initialTab);
   </script>
 </body>
 </html>
