@@ -1041,43 +1041,67 @@
     };
   }
 
-  function formatAuditReport(toolKey, result) {
+  function formatAuditReport(toolKey, result, lang) {
     if (!result || !Array.isArray(result.findings)) return "";
-    const titles = {
-      sub: "SRT / WebVTT 字幕體檢",
-      web: "網頁 HTML 與聯絡連結快檢",
-      food: "台灣食品標示與文案快檢",
-      csv: "CSV / TSV 表格品質檢查",
-      podcast: "Podcast 時間軸與 Show Notes 快檢",
-      manuscript: "繁中書稿／Markdown 印前品檢",
-    };
-    const label = titles[toolKey] || "線上品檢結果";
-    const lines = [`【Vesper Alina｜${label}報告】`];
+    const en = lang === "en";
+    const titles = en
+      ? {
+          sub: "SRT / WebVTT Subtitle QA",
+          web: "HTML Link & Mobile Meta QA",
+          food: "Taiwan Food Label & Copy QA",
+          csv: "CSV / TSV Table Cleaner",
+          podcast: "Podcast Chapters & Show Notes QA",
+          manuscript: "zh-TW Manuscript & Pre-Press QA",
+        }
+      : {
+          sub: "SRT / WebVTT 字幕體檢",
+          web: "網頁 HTML 與聯絡連結快檢",
+          food: "台灣食品標示與文案快檢",
+          csv: "CSV / TSV 表格品質檢查",
+          podcast: "Podcast 時間軸與 Show Notes 快檢",
+          manuscript: "繁中書稿／Markdown 印前品檢",
+        };
+    const label = titles[toolKey] || (en ? "Client-Side QA Result" : "線上品檢結果");
+    const lines = [en ? `[Vesper Alina | ${label} Report]` : `【Vesper Alina｜${label}報告】`];
     if (toolKey === "sub") {
-      lines.push(`統計：共 ${result.cueCount} 段｜錯誤 ${result.errorCount}｜提醒 ${result.warningCount}｜最高字速 ${result.maxCps} 字/秒`);
+      lines.push(en
+        ? `Summary: ${result.cueCount} cues | Errors ${result.errorCount} | Warnings ${result.warningCount} | Peak ${result.maxCps} CPS`
+        : `統計：共 ${result.cueCount} 段｜錯誤 ${result.errorCount}｜提醒 ${result.warningCount}｜最高字速 ${result.maxCps} 字/秒`);
     } else if (toolKey === "web") {
-      lines.push(`統計：掃描 ${result.linkCount} 個連結｜致命/空白 ${result.errorCount}｜SEO/提醒 ${result.warningCount}`);
+      lines.push(en
+        ? `Summary: ${result.linkCount} links scanned | Errors ${result.errorCount} | Warnings ${result.warningCount}`
+        : `統計：掃描 ${result.linkCount} 個連結｜致命/空白 ${result.errorCount}｜SEO/提醒 ${result.warningCount}`);
     } else if (toolKey === "food") {
-      lines.push(`統計：偵測過敏原 ${result.detectedAllergens.length} 類｜高風險 ${result.highCount}｜待確認 ${result.medCount}`);
+      lines.push(en
+        ? `Summary: ${result.detectedAllergens.length} allergens detected | High ${result.highCount} | Medium ${result.medCount}`
+        : `統計：偵測過敏原 ${result.detectedAllergens.length} 類｜高風險 ${result.highCount}｜待確認 ${result.medCount}`);
     } else if (toolKey === "csv") {
-      lines.push(`統計：輸入 ${result.inputRows} 列 → 清洗保留 ${result.cleanedRows} 列｜重複 ${result.duplicates}｜標記項 ${result.findings.length}`);
+      lines.push(en
+        ? `Summary: ${result.inputRows} input rows -> ${result.cleanedRows} kept | Duplicates ${result.duplicates} | Flagged ${result.findings.length}`
+        : `統計：輸入 ${result.inputRows} 列 → 清洗保留 ${result.cleanedRows} 列｜重複 ${result.duplicates}｜標記項 ${result.findings.length}`);
     } else if (toolKey === "podcast") {
-      lines.push(`統計：字數 ${result.charCount}｜章節時間軸 ${result.chapterCount} 段｜連結 ${result.linkCount}｜錯誤 ${result.errorCount}｜提醒 ${result.warningCount}`);
+      lines.push(en
+        ? `Summary: ${result.charCount} chars | ${result.chapterCount} chapters | ${result.linkCount} links | Errors ${result.errorCount} | Warnings ${result.warningCount}`
+        : `統計：字數 ${result.charCount}｜章節時間軸 ${result.chapterCount} 段｜連結 ${result.linkCount}｜錯誤 ${result.errorCount}｜提醒 ${result.warningCount}`);
     } else if (toolKey === "manuscript") {
-      lines.push(`統計：非空白字數 ${result.charCount}｜高優先 ${result.errorCount}｜術語／排版提醒 ${result.warningCount}｜參照檢查 ${result.xrefCount} 處`);
+      lines.push(en
+        ? `Summary: ${result.charCount} chars | High ${result.errorCount} | Style/Term ${result.warningCount} | Cross-refs ${result.xrefCount}`
+        : `統計：非空白字數 ${result.charCount}｜高優先 ${result.errorCount}｜術語／排版提醒 ${result.warningCount}｜參照檢查 ${result.xrefCount} 處`);
     }
     if (!result.findings.length) {
-      lines.push("結果：PASS（未偵測到常見異常項）");
+      lines.push(en ? "Result: PASS (no common issues detected)" : "結果：PASS（未偵測到常見異常項）");
     } else {
-      lines.push("待確認／待修明細（前 10 項）：");
+      lines.push(en ? "Top findings (up to 10):" : "待確認／待修明細（前 10 項）：");
       result.findings.slice(0, 10).forEach((f, idx) => {
         lines.push(`${idx + 1}. [${f.type === "err" ? "ERROR" : "CHECK"}] ${f.msg}`);
       });
       if (result.findings.length > 10) {
-        lines.push(`...尚有 ${result.findings.length - 10} 項`);
+        lines.push(en ? `...and ${result.findings.length - 10} more` : `...尚有 ${result.findings.length - 10} 項`);
       }
     }
-    lines.push("工具入口：https://trytogetmoney53-creator.github.io/ ｜試單洽詢：trytogetmoney53@gmail.com");
+    lines.push(en
+      ? "Workbench: https://trytogetmoney53-creator.github.io/?lang=en | Inquiries: trytogetmoney53@gmail.com"
+      : "工具入口：https://trytogetmoney53-creator.github.io/ ｜試單洽詢：trytogetmoney53@gmail.com");
     return lines.join("\n");
   }
 
@@ -1131,21 +1155,57 @@
       if (old) old.remove();
       var errs = [];
       var warns = [];
+      function normTel(s) {
+        var d = String(s || "").replace(/\D/g, "");
+        if (d.indexOf("886") === 0 && d.length >= 11) d = "0" + d.slice(3);
+        return d;
+      }
+      function phonesIn(t) {
+        return (String(t || "").match(/(?:\+?\d[\d\s().-]{6,}\d)/g) || []).filter(function (c) {
+          var s = c.trim();
+          if (/^\d{4}[-/]\d{1,2}[-/]\d{1,2}$/.test(s)) return false;
+          var d = s.replace(/\D/g, "");
+          return d.length >= 7 && d.length <= 15 && (/^0\d/.test(d) || s.charAt(0) === "+" || /[-()\s]/.test(s));
+        });
+      }
+      var placeholderTel = { "0912345678": 1, "0212345678": 1, "0000000000": 1, "12345678": 1, "1234567890": 1 };
       if (!document.querySelector('meta[name="viewport"]')) errs.push("缺少 mobile viewport meta");
       if (!document.title || !document.title.trim()) errs.push("缺少非空白 <title>");
       var links = document.querySelectorAll("a");
       links.forEach(function (a, i) {
         var h = (a.getAttribute("href") || "").trim();
+        var vis = (a.innerText || a.textContent || "").replace(/\s+/g, " ").trim();
+        var visMail = vis.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
+        var visPhones = phonesIn(vis);
         var n = i + 1;
         if (!h) errs.push("第" + n + "個<a>空白href");
         else if (/^(?:tel|mailto):\s*$/i.test(h)) errs.push("第" + n + "個聯絡連結空白: " + h);
         else if (/^tel:/i.test(h)) {
-          var tv = decodeURIComponent(h.slice(4).split(/[?;]/)[0] || "");
-          if (!tv.replace(/\D/g, "") || /[A-Za-z]{2,}|^@/.test(tv.trim())) errs.push("無效tel連結: " + h);
+          var tv = h.slice(4).split(/[?;]/)[0].trim();
+          try { tv = decodeURIComponent(tv).trim(); } catch (e) {}
+          var td = tv.replace(/\D/g, "");
+          if (visMail && !visPhones.length) errs.push("聯絡錯配：顯示信箱 " + visMail[0] + " 卻指向 " + h);
+          else if (!td || placeholderTel[td] || /[A-Za-z]{2,}|^@/.test(tv)) errs.push("無效tel連結: " + h);
+          else if (visPhones.length === 1 && normTel(visPhones[0]) !== normTel(tv)) {
+            errs.push("電話不一致：顯示 " + visPhones[0].trim() + " 卻撥往 " + tv);
+          }
         } else if (/^mailto:/i.test(h)) {
           var ra = h.slice(7).trim();
           var ma = ra.split("?")[0].trim();
-          if (!(!ma && ra.charAt(0) === "?") && (!ma || /[;\s]|%20/i.test(ma))) errs.push("異常mailto連結: " + ma);
+          var isShare = !ma && ra.charAt(0) === "?";
+          if (!isShare) {
+            var parts = ma ? ma.split(",").map(function (p) { return p.trim(); }) : [];
+            var validParts = parts.length && parts.every(function (p) { return /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(p); });
+            if (visPhones.length && !visMail && !validParts) {
+              errs.push("聯絡錯配：顯示電話 " + visPhones[0].trim() + " 卻指向無效 mailto: " + ma);
+            } else if (!ma || /[;\s]|%20/i.test(ma) || !validParts) {
+              errs.push("異常mailto連結: " + ma);
+            } else if (visPhones.length && !visMail) {
+              errs.push("聯絡錯配：顯示電話 " + visPhones[0].trim() + " 卻指向 " + h);
+            } else if (visMail && !parts.some(function (p) { return p.toLowerCase() === visMail[0].toLowerCase(); })) {
+              errs.push("信箱不一致：顯示 " + visMail[0] + " 卻寄往 " + ma);
+            }
+          }
         } else if (/^https?:\/\/www\.www\.|^https?:\/[^/]/i.test(h)) {
           errs.push("網址誤植: " + h.slice(0, 60));
         } else if (h === "#" || /^javascript:/i.test(h)) {
@@ -1163,16 +1223,21 @@
       if (noAlt > 0) warns.push(noAlt + " 張<img>缺alt文字");
       var txt = (document.body && document.body.innerText) || "";
       if (/\bLorem\s+ipsum\b/i.test(txt)) errs.push("內文殘留 Lorem ipsum 假文");
-      if (/\b(?:example@email\.com|user@domain\.com|test@test\.com)\b/i.test(txt)) errs.push("內文殘留範例信箱");
+      if (/\b(?:example@email\.com|user@domain\.com|abc123@gmail\.com|test@test\.com|your@email\.com)\b/i.test(txt)) errs.push("內文殘留範例信箱");
       var box = document.createElement("div");
       box.id = id;
       box.style.cssText = "position:fixed;top:16px;right:16px;z-index:2147483647;width:360px;max-width:calc(100vw - 32px);max-height:78vh;overflow:auto;background:#0b0f17;color:#e8eef8;border:2px solid #4fd1c5;border-radius:12px;padding:14px;font:13px/1.55 sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.55)";
       var items = errs.map(function (x) { return '<li style="color:#fc8181">[ERROR] ' + x + "</li>"; })
         .concat(warns.slice(0, 8).map(function (x) { return '<li style="color:#f6ad55">[WARN] ' + x + "</li>"; }));
+      var summary = "網頁快檢結果 (" + location.href + ")：錯誤 " + errs.length + "、提醒 " + warns.length + "\n" + errs.slice(0, 3).join("\n");
+      var gmailHref = "https://mail.google.com/mail/?view=cm&fs=1&to=trytogetmoney53%40gmail.com&su=" + encodeURIComponent("Vesper Alina 單頁小修試單詢問") + "&body=" + encodeURIComponent("您好 Vesper Alina：\n" + summary + "\n\n期望交期與驗收後台幣匯款日（參考 NT$800 起）：");
       box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong style="color:#4fd1c5">Vesper Alina 網頁快檢</strong><button id="vqa-close" style="background:#182235;color:#e8eef8;border:1px solid #26344d;border-radius:6px;padding:2px 8px;cursor:pointer">✕</button></div>'
         + '<div style="font-size:12px;color:#9aa9c2;margin-bottom:8px">掃描 ' + links.length + " 連結 / " + imgs.length + " 圖片｜錯誤 " + errs.length + "｜提醒 " + warns.length + "</div>"
-        + (items.length ? '<ul style="margin:0 0 10px;padding-left:18px">' + items.join("") + "</ul>" : '<div style="color:#68d391;margin-bottom:10px">PASS：未檢出常見聯絡／假文／Meta 異常</div>')
-        + '<a href="https://trytogetmoney53-creator.github.io/?tab=web" target="_blank" rel="noopener" style="color:#4fd1c5;font-size:12px">開啟完整工作台 / 預約 NT$800 修復 →</a>';
+        + (items.length ? '<ul style="margin:0 0 10px;padding-left:18px">' + items.join("") + "</ul>" : '<div style="color:#68d391;margin-bottom:10px">PASS：未檢出常見聯絡／錯配／假文／Meta 異常</div>')
+        + '<div style="display:flex;gap:10px;flex-wrap:wrap">'
+        + '<a href="' + gmailHref + '" target="_blank" rel="noopener" style="color:#06131a;background:#4fd1c5;padding:4px 10px;border-radius:6px;font-weight:700;font-size:12px;text-decoration:none">帶入結果預約 NT$800 修復 →</a>'
+        + '<a href="https://trytogetmoney53-creator.github.io/?tab=web" target="_blank" rel="noopener" style="color:#4fd1c5;font-size:12px;align-self:center">開啟完整工作台</a>'
+        + "</div>";
       document.body.appendChild(box);
       var closeBtn = document.getElementById("vqa-close");
       if (closeBtn) closeBtn.onclick = function () { box.remove(); };

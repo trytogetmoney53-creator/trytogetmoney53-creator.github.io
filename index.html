@@ -178,8 +178,8 @@
 
     <section class="hero">
       <div class="badge" data-zh="100% 本機瀏覽器運算・免註冊・驗收標準透明" data-en="100% Browser-Side Tools · Zero Sign-Up · Clear Acceptance Criteria">100% 本機瀏覽器運算・免註冊・驗收標準透明</div>
-      <h1 data-zh="先免費體檢字幕、食品標示與表格品質，需要整批修復或網站小修再委託小額試單。" data-en="Audit subtitles, food labels, or messy CSVs free in your browser—hire us only for scoped fixes you can verify.">先免費體檢字幕、食品標示與表格品質，需要整批修復或網站小修再委託小額試單。</h1>
-      <p class="lead" data-zh="所有檢測均在您的瀏覽器端完成，不傳送任何檔案到外部伺服器。若您需要 24 小時內完成單頁網站修復、雙語字幕精校、10 頁商品品檢或冪等自動化腳本，下方提供明確的固定範圍試單參考。" data-en="Zero server uploads—every check runs locally in your browser. When you need a 24-hour reversible website fix, bilingual SRT/VTT polish, 10-page catalog QA, or idempotent webhook script, book a small fixed-scope trial below.">所有檢測均在您的瀏覽器端完成，不傳送任何檔案到外部伺服器。若您需要 24 小時內完成單頁網站修復、雙語字幕精校、10 頁商品品檢或冪等自動化腳本，下方提供明確的固定範圍試單參考。</p>
+      <h1 data-zh="先免費體檢網頁連結、Podcast 時間軸、字幕、書稿與表格，需要修復再委託小額試單。" data-en="Audit web links, Podcast chapters, subtitles, manuscripts, food labels &amp; CSVs free in your browser.">先免費體檢網頁連結、Podcast 時間軸、字幕、書稿與表格，需要修復再委託小額試單。</h1>
+      <p class="lead" data-zh="所有檢測均在您的瀏覽器端完成，不傳送任何檔案到外部伺服器。若您需要 24 小時內完成單頁網站修復、Podcast 時間軸與逐字稿、雙語字幕精校、書稿印前品檢、10 頁商品品檢或冪等自動化腳本，下方提供明確的固定範圍試單參考。" data-en="Zero server uploads—every check runs locally in your browser. When you need a 24-hour reversible site fix, Podcast chapters &amp; transcript, bilingual SRT/VTT polish, zh-TW manuscript pre-press QA, 10-page catalog QA, or idempotent webhook script, book a small fixed-scope trial below.">所有檢測均在您的瀏覽器端完成，不傳送任何檔案到外部伺服器。若您需要 24 小時內完成單頁網站修復、Podcast 時間軸與逐字稿、雙語字幕精校、書稿印前品檢、10 頁商品品檢或冪等自動化腳本，下方提供明確的固定範圍試單參考。</p>
       <div class="cta-row">
         <a class="btn btn-primary" href="#tool" data-zh="立即免費體檢檔案" data-en="Try Free QA Tools Now">立即免費體檢檔案</a>
         <a class="btn" href="mailto:trytogetmoney53@gmail.com?subject=Vesper%20Alina%20%E5%B0%8F%E7%AF%84%E5%9C%8D%E8%A9%A6%E5%96%AE%E8%A9%A2%E5%95%8F" data-zh="寄信討論試單 (trytogetmoney53@gmail.com)" data-en="Email trytogetmoney53@gmail.com">寄信討論試單 (trytogetmoney53@gmail.com)</a>
@@ -202,7 +202,7 @@
 
       <!-- Panel 1: Subtitle QA -->
       <div class="tool-box" id="panel-sub">
-        <textarea id="subInput" aria-label="Subtitle input" placeholder="貼上 SRT 或 WebVTT 字幕內容，或直接上傳 .srt / .vtt 檔案、點選「載入雙語測試字幕」..."></textarea>
+        <textarea id="subInput" aria-label="Subtitle input" data-ph-zh="貼上 SRT 或 WebVTT 字幕內容，或直接上傳 .srt / .vtt 檔案、點選「載入雙語測試字幕」..." data-ph-en="Paste SRT or WebVTT subtitles, upload a .srt/.vtt file, or click 'Load Sample SRT'..." placeholder="貼上 SRT 或 WebVTT 字幕內容，或直接上傳 .srt / .vtt 檔案、點選「載入雙語測試字幕」..."></textarea>
         <div class="tool-actions">
           <button class="btn btn-primary" id="runSubBtn" type="button" data-zh="執行字幕體檢" data-en="Audit Subtitles">執行字幕體檢</button>
           <label class="btn" style="cursor:pointer;"><span data-zh="上傳 .srt / .vtt" data-en="Upload .srt/.vtt">上傳 .srt / .vtt</span><input id="subFileInput" type="file" accept=".srt,.vtt,.txt" class="hidden" /></label>
@@ -223,7 +223,7 @@
 
       <!-- Panel 5: Podcast Show Notes & Chapters QA -->
       <div class="tool-box hidden" id="panel-podcast">
-        <textarea id="podcastInput" aria-label="Podcast Show Notes input" placeholder="貼上單集 Show Notes 或章節時間軸（如 00:00 開場、03:15 來賓觀點），自動檢核遞增順序並產生 Podcasting 2.0 chapters.json..."></textarea>
+        <textarea id="podcastInput" aria-label="Podcast Show Notes input" data-ph-zh="貼上單集 Show Notes 或章節時間軸（如 00:00 開場、03:15 來賓觀點），自動檢核遞增順序並產生 Podcasting 2.0 chapters.json..." data-ph-en="Paste episode Show Notes or timestamps (e.g. 00:00 Intro, 03:15 Guest topic) to validate order and generate Podcasting 2.0 chapters.json..." placeholder="貼上單集 Show Notes 或章節時間軸（如 00:00 開場、03:15 來賓觀點），自動檢核遞增順序並產生 Podcasting 2.0 chapters.json..."></textarea>
         <div class="tool-actions">
           <button class="btn btn-primary" id="runPodcastBtn" type="button" data-zh="執行 Show Notes 體檢" data-en="Audit Show Notes">執行 Show Notes 體檢</button>
           <label class="btn" style="cursor:pointer;"><span data-zh="上傳文字 / RSS 片段" data-en="Upload .txt/.md">上傳文字 / RSS 片段</span><input id="podcastFileInput" type="file" accept=".txt,.md,.xml" class="hidden" /></label>
@@ -247,7 +247,7 @@
         <div class="notice" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
           <div>
             <strong data-zh="免貼原始碼｜一鍵網頁快檢小書籤：" data-en="No Ctrl+U Needed · 1-Click Live Page Bookmarklet:">免貼原始碼｜一鍵網頁快檢小書籤：</strong>
-            <span data-zh="將右側按鈕拖到瀏覽器書籤列，打開自家官網點一下即可即時掃描電話/信箱錯配、破圖與 Lorem ipsum 假文。" data-en="Drag the button to your bookmarks bar, then click it on any live webpage to scan broken contacts, images, and Lorem ipsum placeholders.">將右側按鈕拖到瀏覽器書籤列，打開自家官網點一下即可即時掃描電話/信箱錯配、破圖與 Lorem ipsum 假文。</span>
+            <span data-zh="將右側按鈕拖到瀏覽器書籤列，打開自家官網點一下即可即時掃描電話/信箱錯配、破圖與佈景預設假文。" data-en="Drag the button to your bookmarks bar, then click it on any live webpage to scan broken contacts, text-vs-href mismatches, images, and dummy filler copy.">將右側按鈕拖到瀏覽器書籤列，打開自家官網點一下即可即時掃描電話/信箱錯配、破圖與佈景預設假文。</span>
             <span id="bookmarkletStatus" style="margin-left:8px;color:var(--accent);"></span>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -255,25 +255,26 @@
             <button class="btn" id="copyBookmarkletBtn" type="button" data-zh="複製書籤碼" data-en="Copy Bookmarklet">複製書籤碼</button>
           </div>
         </div>
-        <textarea id="webInput" aria-label="Web HTML input" placeholder="貼上網頁原始 HTML 片段（Ctrl+U 複製頁面原始碼）或上傳 .html 檔案，檢查空白／分號 tel:/mailto:、聯絡錯配、www.www.、Lorem ipsum 與缺少 viewport..."></textarea>
+        <textarea id="webInput" aria-label="Web HTML input" data-ph-zh="貼上網頁原始 HTML 片段（Ctrl+U 複製頁面原始碼）或上傳 .html 檔案，檢查空白／分號 tel:/mailto:、聯絡錯配、www.www.、佈景假文與缺少 viewport..." data-ph-en="Paste HTML source or upload a .html file to check empty/malformed tel:/mailto: links, contact text mismatches, www.www. typos, dummy filler text, and mobile viewport..." placeholder="貼上網頁原始 HTML 片段（Ctrl+U 複製頁面原始碼）或上傳 .html 檔案，檢查空白／分號 tel:/mailto:、聯絡錯配、www.www.、佈景假文與缺少 viewport..."></textarea>
         <div class="tool-actions">
           <button class="btn btn-primary" id="runWebBtn" type="button" data-zh="執行網頁體檢" data-en="Audit HTML &amp; Links">執行網頁體檢</button>
           <label class="btn" style="cursor:pointer;"><span data-zh="上傳 .html 檔" data-en="Upload .html">上傳 .html 檔</span><input id="webFileInput" type="file" accept=".html,.htm,.txt" class="hidden" /></label>
           <button class="btn" id="loadWebSampleBtn" type="button" data-zh="載入問題 HTML 範例" data-en="Load Sample HTML">載入問題 HTML 範例</button>
           <button class="btn" id="copyWebReportBtn" type="button" disabled data-zh="複製體檢報告" data-en="Copy Report">複製體檢報告</button>
+          <a class="btn" href="./vesper_site_qa.py" download="vesper_site_qa.py" data-zh="下載單檔離線 CLI (.py)" data-en="Download Offline CLI (.py)">下載單檔離線 CLI (.py)</a>
         </div>
         <div class="stats">
           <div class="stat"><div class="stat-num" id="webLinks">-</div><div class="stat-label" data-zh="掃描連結數 (&lt;a&gt;)" data-en="Links Scanned">掃描連結數 (&lt;a&gt;)</div></div>
           <div class="stat"><div class="stat-num" id="webErr" style="color:var(--danger)">-</div><div class="stat-label" data-zh="致命／空白連結" data-en="Errors">致命／空白連結</div></div>
           <div class="stat"><div class="stat-num" id="webWarn" style="color:var(--warn)">-</div><div class="stat-label" data-zh="SEO／無障礙提醒" data-en="Warnings">SEO／無障礙提醒</div></div>
         </div>
-        <div class="findings" id="webFindings" data-zh="可一鍵檢查空白／分號撥號與寄信連結 (tel: / mailto:)、聯絡文字與目標不符、www.www. 破圖、Lorem ipsum 假文、缺少 viewport 及缺失 alt 文字。" data-en="Checks empty/malformed tel:/mailto: links, contact text mismatches, www.www. typos, Lorem ipsum leftovers, missing mobile viewport meta, and missing image alt attributes.">可一鍵檢查空白／分號撥號與寄信連結 (tel: / mailto:)、聯絡文字與目標不符、www.www. 破圖、Lorem ipsum 假文、缺少 viewport 及缺失 alt 文字。</div>
+        <div class="findings" id="webFindings" data-zh="可一鍵檢查空白／分號撥號與寄信連結 (tel: / mailto:)、聯絡文字與目標不符、www.www. 破圖、佈景預設假文、缺少 viewport 及缺失 alt 文字。" data-en="Checks empty/malformed tel:/mailto: links, contact text mismatches, www.www. typos, dummy filler copy, missing mobile viewport meta, and missing image alt attributes.">可一鍵檢查空白／分號撥號與寄信連結 (tel: / mailto:)、聯絡文字與目標不符、www.www. 破圖、佈景預設假文、缺少 viewport 及缺失 alt 文字。</div>
         <div class="tool-cta hidden" id="cta-web"></div>
       </div>
 
       <!-- Panel 3: Food Label & Product Copy QA -->
       <div class="tool-box hidden" id="panel-food">
-        <textarea id="foodInput" aria-label="Food copy input" placeholder="貼上或上傳食品商品頁的成分、過敏原醒語、食品業者登錄字號與營養標示文字..."></textarea>
+        <textarea id="foodInput" aria-label="Food copy input" data-ph-zh="貼上或上傳食品商品頁的成分、過敏原醒語、食品業者登錄字號與營養標示文字..." data-ph-en="Paste or upload Taiwan food product copy (ingredients, allergen notice, registration ID, nutrition facts)..." placeholder="貼上或上傳食品商品頁的成分、過敏原醒語、食品業者登錄字號與營養標示文字..."></textarea>
         <div class="tool-actions">
           <button class="btn btn-primary" id="runFoodBtn" type="button" data-zh="執行標示與文案檢查" data-en="Check Food Copy">執行標示與文案檢查</button>
           <label class="btn" style="cursor:pointer;"><span data-zh="上傳文字檔" data-en="Upload .txt">上傳文字檔</span><input id="foodFileInput" type="file" accept=".txt,.html,.htm" class="hidden" /></label>
@@ -291,7 +292,7 @@
 
       <!-- Panel 4: CSV Auditor -->
       <div class="tool-box hidden" id="panel-csv">
-        <textarea id="csvInput" aria-label="CSV input" placeholder="貼上或上傳 CSV / TSV 資料，或點選「載入合成範例」..."></textarea>
+        <textarea id="csvInput" aria-label="CSV input" data-ph-zh="貼上或上傳 CSV / TSV 資料，或點選「載入合成範例」..." data-ph-en="Paste or upload CSV/TSV rows, or click 'Load Synthetic Sample'..." placeholder="貼上或上傳 CSV / TSV 資料，或點選「載入合成範例」..."></textarea>
         <div class="tool-actions">
           <button class="btn btn-primary" id="runAuditBtn" type="button" data-zh="執行品質檢查與清洗" data-en="Run Audit &amp; Clean">執行品質檢查與清洗</button>
           <label class="btn" style="cursor:pointer;"><span data-zh="上傳 .csv / .tsv" data-en="Upload .csv/.tsv">上傳 .csv / .tsv</span><input id="csvFileInput" type="file" accept=".csv,.tsv,.txt" class="hidden" /></label>
@@ -311,13 +312,14 @@
 
       <!-- Panel 6: Manuscript & Pre-Press QA -->
       <div class="tool-box hidden" id="panel-manuscript">
-        <textarea id="manuscriptInput" aria-label="Manuscript input" placeholder="貼上繁中書稿、技術文章或 Markdown 片段（或上傳 .md / .txt 檔），立即檢核台灣術語一致性、簡繁混雜、圖表交叉參照斷號、JSON 語法、全形標點誤植與待補字樣..."></textarea>
+        <textarea id="manuscriptInput" aria-label="Manuscript input" data-ph-zh="貼上繁中書稿、技術文章或 Markdown 片段（或上傳 .md / .txt 檔），立即檢核台灣術語一致性、簡繁混雜、圖表交叉參照斷號、JSON 語法、全形標點誤植與待補字樣..." data-ph-en="Paste zh-TW manuscript or Markdown draft (or upload .md/.txt) to check broken figure/table cross-refs, terminology consistency, simplified leaks, and JSON fences..." placeholder="貼上繁中書稿、技術文章或 Markdown 片段（或上傳 .md / .txt 檔），立即檢核台灣術語一致性、簡繁混雜、圖表交叉參照斷號、JSON 語法、全形標點誤植與待補字樣..."></textarea>
         <div class="tool-actions">
           <button class="btn btn-primary" id="runManuscriptBtn" type="button" data-zh="執行書稿印前品檢" data-en="Audit Manuscript">執行書稿印前品檢</button>
           <label class="btn" style="cursor:pointer;"><span data-zh="上傳 .md / .txt 檔" data-en="Upload .md/.txt">上傳 .md / .txt 檔</span><input id="manuscriptFileInput" type="file" accept=".md,.markdown,.txt" class="hidden" /></label>
           <button class="btn" id="loadManuscriptSampleBtn" type="button" data-zh="載入測試書稿範例" data-en="Load Sample Manuscript">載入測試書稿範例</button>
           <button class="btn" id="copyManuscriptReportBtn" type="button" disabled data-zh="複製體檢報告" data-en="Copy Report">複製體檢報告</button>
           <button class="btn" id="dlManuscriptCsvBtn" type="button" disabled data-zh="下載校對清單 CSV" data-en="Download QA CSV">下載校對清單 CSV</button>
+          <a class="btn" href="./vesper_prepress_qa.py" download="vesper_prepress_qa.py" data-zh="下載單檔離線 CLI (.py)" data-en="Download Offline CLI (.py)">下載單檔離線 CLI (.py)</a>
         </div>
         <div class="stats">
           <div class="stat"><div class="stat-num" id="msChars">-</div><div class="stat-label" data-zh="非空白字數" data-en="Characters">非空白字數</div></div>
@@ -438,7 +440,10 @@
           <div class="tag-row"><span class="tag tag-demo">LIVE DEMO</span><span class="tag">WordPress + Static</span></div>
           <h3 style="margin:2px 0 0;" data-zh="單頁網站小修＋WordPress 原生還原實測" data-en="Single-Page Site Fix &amp; WordPress Revision Restore">單頁網站小修＋WordPress 原生還原實測</h3>
           <p style="margin:0;font-size:14px;color:var(--muted);" data-zh="含雙語詢價修正前後、320/390/1200px 排版檢查，以及 WordPress Playground 單頁文案與連結修改後原生版本還原 SHA-256 驗證。" data-en="Includes before/after bilingual inquiry fix, responsive checks, and WordPress Playground single-page edit + native revision restore proof.">含雙語詢價修正前後、320/390/1200px 排版檢查，以及 WordPress Playground 單頁文案與連結修改後原生版本還原 SHA-256 驗證。</p>
-          <a href="https://gist.github.com/trytogetmoney53-creator/6b84f861cdba06d781b69a388e1d2ccf" target="_blank" rel="noopener">查看網站小修公開案例 (Gist) →</a>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;">
+            <a href="https://gist.github.com/trytogetmoney53-creator/6b84f861cdba06d781b69a388e1d2ccf" target="_blank" rel="noopener" data-zh="查看網站小修公開案例 (Gist) →" data-en="View Site-Fix Case (Gist) →">查看網站小修公開案例 (Gist) →</a>
+            <a href="./vesper_site_qa.py" download="vesper_site_qa.py" data-zh="下載網頁體檢 CLI →" data-en="Download Site QA CLI →">下載網頁體檢 CLI →</a>
+          </div>
         </div>
         <div class="card">
           <div class="tag-row"><span class="tag tag-demo">LIVE DEMO</span><span class="tag">SRT + Term Sheet</span></div>
@@ -458,8 +463,9 @@
           <p style="margin:0;font-size:14px;color:var(--muted);" data-zh="可互動篩選 HIGH/MEDIUM/LOW 問題位置、Python/JSON 語法檢查與術語對照。" data-en="Interactive defect report with line locations, syntax checks, and editorial diff table.">可互動篩選 HIGH/MEDIUM/LOW 問題位置、Python/JSON 語法檢查與術語對照。</p>
           <div style="display:flex;gap:14px;flex-wrap:wrap;">
             <a href="./?tab=manuscript#tool" data-zh="立即線上測試書稿 →" data-en="Try Manuscript QA →">立即線上測試書稿 →</a>
-            <a href="./prepress-sample.html">開啟互動書稿報告 →</a>
-            <a href="https://gist.github.com/trytogetmoney53-creator/3b8f2dbed3f00d43cacaf77109290f25" target="_blank" rel="noopener">編輯前後對照 (Gist) →</a>
+            <a href="./prepress-sample.html" data-zh="開啟互動書稿報告 →" data-en="Open Interactive Report →">開啟互動書稿報告 →</a>
+            <a href="./vesper_prepress_qa.py" download="vesper_prepress_qa.py" data-zh="下載離線印前 CLI →" data-en="Download Offline Pre-Press CLI →">下載離線印前 CLI →</a>
+            <a href="https://gist.github.com/trytogetmoney53-creator/3b8f2dbed3f00d43cacaf77109290f25" target="_blank" rel="noopener" data-zh="編輯前後對照 (Gist) →" data-en="Editorial Diff (Gist) →">編輯前後對照 (Gist) →</a>
           </div>
         </div>
         <div class="card">
@@ -519,7 +525,7 @@ For the first inquiry, share only a public URL or small redacted sample.</templa
     </footer>
   </div>
 
-  <script src="./qa-tools.js?v=3.6"></script>
+  <script src="./qa-tools.js?v=3.7"></script>
   <script>
     const qa = window.VesperQATools;
     let lang = "zh";
@@ -530,6 +536,7 @@ For the first inquiry, share only a public URL or small redacted sample.</templa
     let lastManuscriptCsv = "";
     const lastReports = { sub: "", podcast: "", web: "", food: "", csv: "", manuscript: "" };
     const lastResults = { sub: null, podcast: null, web: null, food: null, csv: null, manuscript: null };
+    const FINDING_BOX_IDS = { sub: "subFindings", podcast: "podcastFindings", web: "webFindings", food: "foodFindings", csv: "findingsBox", manuscript: "manuscriptFindings" };
 
     function updateToolCta(key, res) {
       lastResults[key] = res || null;
@@ -552,7 +559,7 @@ For the first inquiry, share only a public URL or small redacted sample.</templa
     }
 
     function setReportReady(key, btnId, res) {
-      lastReports[key] = res ? qa.formatAuditReport(key, res) : "";
+      lastReports[key] = res ? qa.formatAuditReport(key, res, lang) : "";
       document.getElementById(btnId).disabled = !lastReports[key];
       updateToolCta(key, res);
     }
@@ -866,10 +873,20 @@ For the first inquiry, share only a public URL or small redacted sample.</templa
       langButton.lang = lang === "zh" ? "en" : "zh-Hant";
       langButton.textContent = lang === "zh" ? "English" : "繁體中文";
       document.querySelectorAll("[data-zh][data-en]").forEach((el) => {
+        if (el.classList.contains("findings")) {
+          const matchKey = Object.keys(FINDING_BOX_IDS).find((k) => FINDING_BOX_IDS[k] === el.id);
+          if (matchKey && lastResults[matchKey]) return;
+        }
         el.textContent = el.getAttribute("data-" + lang);
       });
+      document.querySelectorAll("[data-ph-zh][data-ph-en]").forEach((el) => {
+        el.setAttribute("placeholder", el.getAttribute("data-ph-" + lang));
+      });
       ALL_TABS.forEach((k) => {
-        if (lastResults[k]) updateToolCta(k, lastResults[k]);
+        if (lastResults[k]) {
+          lastReports[k] = qa.formatAuditReport(k, lastResults[k], lang);
+          updateToolCta(k, lastResults[k]);
+        }
       });
     }
     langButton.addEventListener("click", () => applyLanguage(lang === "zh" ? "en" : "zh"));
