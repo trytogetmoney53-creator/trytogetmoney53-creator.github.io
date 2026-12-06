@@ -399,6 +399,79 @@
     };
   }
 
+  // ---------- 4. Web Page HTML, Contact Links & Mobile Meta QA ----------
+  function auditWebHtml(rawHtml) {
+    const html = String(rawHtml ?? "").trim();
+    const findings = [];
+    if (!html) {
+      return { linkCount: 0, errorCount: 0, warningCount: 0, findings: [] };
+    }
+
+    const hasLang = /<html\b[^>]*\blang\s*=\s*["'][^"']+["']/i.test(html);
+    if (!hasLang) {
+      findings.push({ type: "warn", rule: "HTML_MISSING_LANG", msg: "<html> 缺少 lang 屬性（影響無障礙閱讀與搜尋引擎語系判定）。" });
+    }
+
+    const titleMatch = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
+    const titleText = titleMatch ? titleMatch[1].replace(/<[^>]+>/g, "").trim() : "";
+    if (!titleText) {
+      findings.push({ type: "err", rule: "HTML_MISSING_TITLE", msg: "缺少非空白之 <title> 頁面標題。" });
+    }
+
+    const hasViewport = /<meta\b[^>]*name\s*=\s*["']viewport["'][^>]*>/i.test(html);
+    if (!hasViewport) {
+      findings.push({ type: "err", rule: "HTML_MISSING_VIEWPORT", msg: "缺少 <meta name=\"viewport\">，手機瀏覽器將以桌面版縮放導致字體過小或橫向溢出。" });
+    }
+
+    const descMatch = html.match(/<meta\b[^>]*name\s*=\s*["']description["'][^>]*content\s*=\s*["']([^"']*)["'][^>]*>/i)
+      || html.match(/<meta\b[^>]*content\s*=\s*["']([^"']*)["'][^>]*name\s*=\s*["']description["'][^>]*>/i);
+    if (!descMatch || !descMatch[1].trim()) {
+      findings.push({ type: "warn", rule: "HTML_MISSING_META_DESC", msg: "缺少有效 <meta name=\"description\"> 摘要說明。" });
+    }
+
+    const anchorRegex = /<a\b([^>]*)>/gi;
+    let linkCount = 0;
+    let m;
+    while ((m = anchorRegex.exec(html)) !== null) {
+      linkCount++;
+      const attrs = m[1];
+      const hrefMatch = attrs.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+      const href = hrefMatch ? (hrefMatch[1] ?? hrefMatch[2] ?? hrefMatch[3] ?? "").trim() : null;
+      if (href === null || href === "") {
+        findings.push({ type: "err", rule: "LINK_EMPTY_HREF", msg: `第 ${linkCount} 個 <a> 連結缺少有效 href 目標（空連結）。` });
+      } else if (href === "#" || /^javascript:/i.test(href)) {
+        findings.push({ type: "warn", rule: "LINK_PLACEHOLDER_HREF", msg: `第 ${linkCount} 個 <a> 連結使用占位目標 "${href}"，點擊無實質跳轉。` });
+      } else if (/^(?:tel|mailto):\s*$/i.test(href)) {
+        findings.push({ type: "err", rule: "LINK_EMPTY_CONTACT_URI", msg: `第 ${linkCount} 個聯絡連結為空白 "${href}"，訪客點擊無法撥號或寄信。` });
+      } else if (/^http:\/\//i.test(href) && !/^http:\/\/(?:localhost|127\.0\.0\.1|example\.com)/i.test(href)) {
+        findings.push({ type: "warn", rule: "LINK_INSECURE_HTTP", msg: `第 ${linkCount} 個外部連結使用未加密 http://（建議確認是否支援 https://）：${href.slice(0, 60)}` });
+      }
+    }
+
+    const imgRegex = /<img\b([^>]*)>/gi;
+    let imgIdx = 0;
+    while ((m = imgRegex.exec(html)) !== null) {
+      imgIdx++;
+      const attrs = m[1];
+      if (!/\balt\s*=\s*["'][^"']*["']/i.test(attrs)) {
+        findings.push({ type: "warn", rule: "IMG_MISSING_ALT", msg: `第 ${imgIdx} 張 <img> 缺少 alt 替代文字（影響 SEO 與無障礙讀取）。` });
+      }
+      const srcMatch = attrs.match(/\bsrc\s*=\s*["']([^"']*)["']/i);
+      if (srcMatch && /^http:\/\//i.test(srcMatch[1]) && !/^http:\/\/(?:localhost|127\.0\.0\.1|example\.com)/i.test(srcMatch[1])) {
+        findings.push({ type: "err", rule: "IMG_MIXED_CONTENT", msg: `第 ${imgIdx} 張圖片使用 http:// 混合內容，HTTPS 網站可能無法顯示。` });
+      }
+    }
+
+    const errorCount = findings.filter((f) => f.type === "err").length;
+    const warningCount = findings.filter((f) => f.type === "warn").length;
+    return {
+      linkCount,
+      errorCount,
+      warningCount,
+      findings,
+    };
+  }
+
   return {
     toHalfWidth,
     csvEscape,
@@ -408,5 +481,6 @@
     formatMs,
     auditSubtitles,
     auditFoodCopy,
+    auditWebHtml,
   };
 });
