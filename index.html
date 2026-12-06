@@ -424,7 +424,7 @@ For the first inquiry, share only a public URL or small redacted sample.</templa
     </footer>
   </div>
 
-  <script src="./qa-tools.js"></script>
+  <script src="./qa-tools.js?v=3.3"></script>
   <script>
     const qa = window.VesperQATools;
     let lang = "zh";
@@ -680,11 +680,20 @@ For the first inquiry, share only a public URL or small redacted sample.</templa
     }
     langButton.addEventListener("click", () => applyLanguage(lang === "zh" ? "en" : "zh"));
 
-    const bookmarkletCode = qa.buildBookmarkletCode();
+    const initialParams = new URLSearchParams(window.location.search);
+    const initialLang = initialParams.get("lang");
+    if (initialLang === "en" || initialLang === "zh") applyLanguage(initialLang);
+    const initialTab = initialParams.get("tab");
+    if (initialTab) activateTab(initialTab);
+
     const bookmarkletLink = document.getElementById("bookmarkletLink");
-    bookmarkletLink.href = bookmarkletCode;
+    const bookmarkletCode = typeof qa.buildBookmarkletCode === "function" ? qa.buildBookmarkletCode() : "";
+    if (bookmarkletLink && bookmarkletCode) {
+      bookmarkletLink.href = bookmarkletCode;
+    }
     document.getElementById("copyBookmarkletBtn").addEventListener("click", async () => {
       const statusEl = document.getElementById("bookmarkletStatus");
+      if (!bookmarkletCode) return;
       try {
         await navigator.clipboard.writeText(bookmarkletCode);
         statusEl.textContent = lang === "zh" ? "已複製書籤碼（可貼入書籤網址）" : "Bookmarklet code copied";
@@ -712,12 +721,6 @@ For the first inquiry, share only a public URL or small redacted sample.</templa
     wireFileUpload("webFileInput", "webInput", runWebAudit);
     wireFileUpload("foodFileInput", "foodInput", runFoodAudit);
     wireFileUpload("csvFileInput", "csvInput", runCsvAudit);
-
-    const initialParams = new URLSearchParams(window.location.search);
-    const initialLang = initialParams.get("lang");
-    if (initialLang === "en" || initialLang === "zh") applyLanguage(initialLang);
-    const initialTab = initialParams.get("tab");
-    if (initialTab) activateTab(initialTab);
   </script>
 </body>
 </html>
