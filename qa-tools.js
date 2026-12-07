@@ -554,6 +554,18 @@
       findings.push({ type: "warn", rule: "HTML_MISSING_META_DESC", msg: "缺少有效 <meta name=\"description\"> 摘要說明。" });
     }
 
+    const socialImgRegex = /<meta\b[^>]*\b(?:property|name)\s*=\s*["'](og:image(?::secure_url)?|twitter:image(?::src)?)["'][^>]*\bcontent\s*=\s*["']([^"']*)["'][^>]*>|<meta\b[^>]*\bcontent\s*=\s*["']([^"']*)["'][^>]*\b(?:property|name)\s*=\s*["'](og:image(?::secure_url)?|twitter:image(?::src)?)["'][^>]*>/gi;
+    let sm;
+    while ((sm = socialImgRegex.exec(html)) !== null) {
+      const propName = (sm[1] || sm[4] || "og:image").trim();
+      const content = (sm[2] ?? sm[3] ?? "").trim();
+      if (/^~\//.test(content)) {
+        findings.push({ type: "err", rule: "META_OG_IMAGE_UNRESOLVED_TILDE", msg: `社群分享圖標籤 ${propName} 殘留未解析之「~/」相對路徑（${content}），LINE/FB 抓取將會 404 破圖。` });
+      } else if (/^http:\/\//i.test(content) && !/^http:\/\/(?:localhost|127\.0\.0\.1|example\.com)/i.test(content)) {
+        findings.push({ type: "warn", rule: "META_OG_IMAGE_MIXED_CONTENT", msg: `社群分享圖標籤 ${propName} 使用未加密 http://（${content.slice(0, 70)}），部分通訊軟體可能阻擋縮圖預覽。` });
+      }
+    }
+
     const anchorRegex = /<a\b([^>]*)>((?:(?!<\/?a\b)[\s\S])*?)<\/a>|<a\b([^>]*)>/gi;
     let linkCount = 0;
     let m;
@@ -563,8 +575,11 @@
       const innerHtml = m[2] ?? "";
       const visibleText = innerHtml.replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
       const hrefMatch = attrs.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+      const hrefColonMatch = !hrefMatch ? attrs.match(/\bhref\s*:\s*([^\s>]+)/i) : null;
       const href = hrefMatch ? (hrefMatch[1] ?? hrefMatch[2] ?? hrefMatch[3] ?? "").trim() : null;
-      if (href === null || href === "") {
+      if (hrefColonMatch) {
+        findings.push({ type: "err", rule: "LINK_ATTR_COLON_TYPO", msg: `第 ${linkCount} 個 <a> 將 href= 誤植為冒號語法「${hrefColonMatch[0].slice(0, 70)}」，訪客點擊將無反應。` });
+      } else if (href === null || href === "") {
         findings.push({ type: "err", rule: "LINK_EMPTY_HREF", msg: `第 ${linkCount} 個 <a> 連結缺少有效 href 目標（空連結）。` });
       } else if (href === "#" || /^javascript:/i.test(href)) {
         findings.push({ type: "warn", rule: "LINK_PLACEHOLDER_HREF", msg: `第 ${linkCount} 個 <a> 連結使用占位目標 "${href}"，點擊無實質跳轉。` });
@@ -630,6 +645,8 @@
         findings.push({ type: "err", rule: "URL_DOUBLE_WWW_TYPO", msg: `第 ${linkCount} 個連結網址誤植重複「www.www.」子網域，點擊將無法連線：${href.slice(0, 70)}` });
       } else if (/^https?:\/[^/]/i.test(href)) {
         findings.push({ type: "err", rule: "MALFORMED_URL_SCHEME", msg: `第 ${linkCount} 個連結網址缺少雙斜線「//」協定格式，點擊將無法連線：${href.slice(0, 70)}` });
+      } else if (/^~\//.test(href)) {
+        findings.push({ type: "err", rule: "UNRESOLVED_APP_TILDE_PATH", msg: `第 ${linkCount} 個連結殘留未解析之「~/」應用路徑：${href.slice(0, 70)}` });
       } else if (/^http:\/\//i.test(href) && !/^http:\/\/(?:localhost|127\.0\.0\.1|example\.com)/i.test(href)) {
         findings.push({ type: "warn", rule: "LINK_INSECURE_HTTP", msg: `第 ${linkCount} 個外部連結使用未加密 http://（建議確認是否支援 https://）：${href.slice(0, 60)}` });
       }
@@ -655,10 +672,15 @@
         findings.push({ type: "warn", rule: "IMG_MISSING_ALT", msg: `第 ${imgIdx} 張 <img> 缺少 alt 替代文字（影響 SEO 與無障礙讀取）。` });
       }
       const srcMatch = attrs.match(/\bsrc\s*=\s*["']([^"']*)["']/i);
-      if (srcMatch && /^https?:\/\/www\.www\./i.test(srcMatch[1])) {
+      const srcColonMatch = !srcMatch ? attrs.match(/\bsrc\s*:\s*([^\s>]+)/i) : null;
+      if (srcColonMatch) {
+        findings.push({ type: "err", rule: "IMG_ATTR_COLON_TYPO", msg: `第 ${imgIdx} 張 <img> 將 src= 誤植為冒號語法「${srcColonMatch[0].slice(0, 70)}」，將導致破圖。` });
+      } else if (srcMatch && /^https?:\/\/www\.www\./i.test(srcMatch[1])) {
         findings.push({ type: "err", rule: "URL_DOUBLE_WWW_TYPO", msg: `第 ${imgIdx} 張圖片網址誤植重複「www.www.」子網域，將導致破圖：${srcMatch[1].slice(0, 70)}` });
       } else if (srcMatch && /^https?:\/[^/]/i.test(srcMatch[1])) {
         findings.push({ type: "err", rule: "MALFORMED_URL_SCHEME", msg: `第 ${imgIdx} 張圖片網址協定缺少「//」，將導致破圖：${srcMatch[1].slice(0, 70)}` });
+      } else if (srcMatch && /^~\//.test(srcMatch[1])) {
+        findings.push({ type: "err", rule: "UNRESOLVED_APP_TILDE_PATH", msg: `第 ${imgIdx} 張圖片殘留未解析之「~/」應用路徑，將導致破圖：${srcMatch[1].slice(0, 70)}` });
       } else if (srcMatch && /^http:\/\//i.test(srcMatch[1]) && !/^http:\/\/(?:localhost|127\.0\.0\.1|example\.com)/i.test(srcMatch[1])) {
         findings.push({ type: "err", rule: "IMG_MIXED_CONTENT", msg: `第 ${imgIdx} 張圖片使用 http:// 混合內容，HTTPS 網站可能無法顯示。` });
       }

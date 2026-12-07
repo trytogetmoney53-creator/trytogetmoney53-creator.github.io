@@ -18,6 +18,7 @@ import json
 from pathlib import Path
 import re
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -31,6 +32,10 @@ TITLE_RE = re.compile(r"<title\b[^>]*>(.*?)</title>", re.I | re.S)
 VIEWPORT_RE = re.compile(r"""<meta\b[^>]*\bname\s*=\s*["']viewport["'][^>]*>""", re.I)
 META_DESC_RE = re.compile(
     r"""<meta\b[^>]*\bname\s*=\s*["']description["'][^>]*\bcontent\s*=\s*["']([^"']*)["'][^>]*>|<meta\b[^>]*\bcontent\s*=\s*["']([^"']*)["'][^>]*\bname\s*=\s*["']description["'][^>]*>""",
+    re.I,
+)
+META_SOCIAL_IMG_RE = re.compile(
+    r"""<meta\b[^>]*\b(?:property|name)\s*=\s*["'](og:image(?::secure_url)?|twitter:image(?::src)?)["'][^>]*\bcontent\s*=\s*["']([^"']*)["'][^>]*>|<meta\b[^>]*\bcontent\s*=\s*["']([^"']*)["'][^>]*\b(?:property|name)\s*=\s*["'](og:image(?::secure_url)?|twitter:image(?::src)?)["'][^>]*>""",
     re.I,
 )
 ANCHOR_RE = re.compile(r"""<a\b([^>]*)>((?:(?!</?a\b)[\s\S])*?)</a>|<a\b([^>]*)>""", re.I)
@@ -113,6 +118,27 @@ def audit_html(raw_html: str, source_label: str = "input.html") -> dict:
     if not desc_val:
         add("WARN", "HTML_MISSING_META_DESC", "description", '缺少有效 <meta name="description"> 摘要。')
 
+    social_img_urls: list[tuple[str, str]] = []
+    for sm in META_SOCIAL_IMG_RE.finditer(no_comments):
+        prop_name = (sm.group(1) or sm.group(4) or "og:image").strip()
+        content = (sm.group(2) if sm.group(2) is not None else (sm.group(3) or "")).strip()
+        if content:
+            social_img_urls.append((prop_name, content))
+        if content.startswith("~/"):
+            add(
+                "ERROR",
+                "META_OG_IMAGE_UNRESOLVED_TILDE",
+                f"{prop_name}={content}",
+                f"社群分享圖標籤 {prop_name} 殘留未解析之「~/」相對路徑（{content}），LINE/FB 抓取將會 404 破圖。",
+            )
+        elif re.match(r"^http://", content, re.I) and not re.match(r"^http://(?:localhost|127\.0\.0\.1|example\.com)\b", content, re.I):
+            add(
+                "WARN",
+                "META_OG_IMAGE_MIXED_CONTENT",
+                f"{prop_name}={content}",
+                f"社群分享圖標籤 {prop_name} 使用未加密 http://（{content[:70]}），部分通訊軟體可能阻擋縮圖預覽。",
+            )
+
     link_count = 0
     internal_hrefs: list[str] = []
     for m in ANCHOR_RE.finditer(body_html):
@@ -123,6 +149,11 @@ def audit_html(raw_html: str, source_label: str = "input.html") -> dict:
         hm = ATTR_HREF_RE.search(attrs)
         href = next((g for g in hm.groups() if g is not None), "").strip() if hm else None
 
+        if href is None:
+            colon_m = re.search(r"\bhref\s*:\s*([^\s>]+)", attrs, re.I)
+            if colon_m:
+                add("ERROR", "LINK_ATTR_COLON_TYPO", colon_m.group(0), f"第 {link_count} 個 <a> 將 href= 誤植為冒號語法（{colon_m.group(0)[:70]}），點擊將無反應。")
+                continue
         if href is None or href == "":
             add("ERROR", "LINK_EMPTY_HREF", vis_text or f"a#{link_count}", f"第 {link_count} 個 <a> 缺少有效 href。")
             continue
@@ -164,6 +195,8 @@ def audit_html(raw_html: str, source_label: str = "input.html") -> dict:
             add("ERROR", "URL_DOUBLE_WWW_TYPO", href, f"網址誤植重複 www.www.：{href}")
         elif re.match(r"^https?:/[^/]", href, re.I):
             add("ERROR", "MALFORMED_URL_SCHEME", href, f"網址協定缺少雙斜線 //：{href}")
+        elif href.startswith("~/"):
+            add("ERROR", "UNRESOLVED_APP_TILDE_PATH", href, f"第 {link_count} 個連結殘留未解析「~/」路徑：{href}")
         elif re.match(r"^http://", href, re.I) and not re.match(r"^http://(?:localhost|127\.0\.0\.1|example\.com)\b", href, re.I):
             add("WARN", "LINK_INSECURE_HTTP", href, f"外部連結使用未加密 http://：{href}")
         else:
@@ -174,12 +207,18 @@ def audit_html(raw_html: str, source_label: str = "input.html") -> dict:
         if not ATTR_ALT_RE.search(attrs):
             add("WARN", "IMG_MISSING_ALT", f"img#{idx}", f"第 {idx} 張 <img> 缺少 alt 替代文字。")
         sm = ATTR_SRC_RE.search(attrs)
+        if not sm:
+            src_colon = re.search(r"\bsrc\s*:\s*([^\s>]+)", attrs, re.I)
+            if src_colon:
+                add("ERROR", "IMG_ATTR_COLON_TYPO", src_colon.group(0), f"第 {idx} 張 <img> 將 src= 誤植為冒號語法（{src_colon.group(0)[:70]}），將導致破圖。")
         if sm:
             src = sm.group(1).strip()
             if re.match(r"^https?://www\.www\.", src, re.I):
                 add("ERROR", "URL_DOUBLE_WWW_TYPO", src, f"第 {idx} 張圖片誤植 www.www.：{src}")
             elif re.match(r"^https?:/[^/]", src, re.I):
                 add("ERROR", "MALFORMED_URL_SCHEME", src, f"第 {idx} 張圖片協定缺少 //：{src}")
+            elif src.startswith("~/"):
+                add("ERROR", "UNRESOLVED_APP_TILDE_PATH", src, f"第 {idx} 張圖片殘留未解析「~/」路徑：{src}")
             elif re.match(r"^http://", src, re.I) and not re.match(r"^http://(?:localhost|127\.0\.0\.1|example\.com)\b", src, re.I):
                 add("ERROR", "IMG_MIXED_CONTENT", src, f"第 {idx} 張圖片使用 http:// 混合內容：{src}")
 
@@ -199,13 +238,30 @@ def audit_html(raw_html: str, source_label: str = "input.html") -> dict:
         "warning_count": sum(1 for f in findings if f["severity"] == "WARN"),
         "findings": findings,
         "_hrefs": internal_hrefs,
+        "_social_imgs": social_img_urls,
     }
 
 
-def crawl_url(start_url: str, max_pages: int = 5, timeout: float = 8.0) -> list[dict]:
+def _check_asset_status(url: str, timeout: float = 6.0) -> int | None:
+    for method in ("HEAD", "GET"):
+        req = urllib.request.Request(url, headers={"User-Agent": "VesperSiteQACLI/1.0"}, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return int(getattr(resp, "status", 200))
+        except urllib.error.HTTPError as err:
+            if method == "HEAD" and err.code in (403, 405, 501):
+                continue
+            return int(err.code)
+        except Exception:
+            return None
+    return None
+
+
+def crawl_url(start_url: str, max_pages: int = 5, timeout: float = 8.0, verify_assets: bool = False) -> list[dict]:
     parsed_root = urllib.parse.urlparse(start_url)
     queue: deque[str] = deque([start_url])
     seen: set[str] = set()
+    asset_cache: dict[str, int | None] = {}
     reports: list[dict] = []
     while queue and len(reports) < max_pages:
         cur = queue.popleft()
@@ -220,6 +276,22 @@ def crawl_url(start_url: str, max_pages: int = 5, timeout: float = 8.0) -> list[
             raw = resp.read().decode("utf-8", errors="replace")
         res = audit_html(raw, cur)
         hrefs = res.pop("_hrefs", [])
+        social_imgs = res.pop("_social_imgs", [])
+        if verify_assets:
+            for prop_name, raw_asset in social_imgs:
+                resolved = urllib.parse.urljoin(cur, raw_asset)
+                if resolved not in asset_cache:
+                    asset_cache[resolved] = _check_asset_status(resolved, timeout=min(timeout, 6.0))
+                code = asset_cache[resolved]
+                if code is not None and code >= 400:
+                    res["findings"].append({
+                        "source": cur,
+                        "severity": "ERROR",
+                        "rule": "META_SOCIAL_IMAGE_HTTP_ERROR",
+                        "excerpt": f"{prop_name}={resolved}"[:80],
+                        "msg": f"社群分享圖 {prop_name} 實測回傳 HTTP {code}（{resolved}）。",
+                    })
+                    res["error_count"] += 1
         reports.append(res)
         for h in hrefs:
             absu = urllib.parse.urljoin(cur, h).split("#")[0]
@@ -235,6 +307,7 @@ def main(argv: list[str] | None = None) -> int:
     group.add_argument("--path", type=Path, help="Local HTML file or directory to audit")
     group.add_argument("--url", help="Public HTTP(S) URL to audit")
     parser.add_argument("--max-pages", type=int, default=5, help="Max same-origin pages when using --url")
+    parser.add_argument("--verify-assets", action="store_true", help="Check HTTP status of og:image/twitter:image when using --url")
     parser.add_argument("--out-json", type=Path, help="Optional JSON report path")
     parser.add_argument("--out-csv", type=Path, help="Optional CSV findings path (formula-injection safe)")
     parser.add_argument("--fail-on-error", action="store_true", help="Exit 1 if any ERROR finding is detected")
@@ -247,9 +320,10 @@ def main(argv: list[str] | None = None) -> int:
         for fp in files:
             res = audit_html(fp.read_text(encoding="utf-8", errors="replace"), str(fp))
             res.pop("_hrefs", None)
+            res.pop("_social_imgs", None)
             reports.append(res)
     else:
-        reports = crawl_url(args.url, max_pages=max(1, args.max_pages))
+        reports = crawl_url(args.url, max_pages=max(1, args.max_pages), verify_assets=args.verify_assets)
 
     all_findings = [f for rep in reports for f in rep["findings"]]
     total_err = sum(r["error_count"] for r in reports)
