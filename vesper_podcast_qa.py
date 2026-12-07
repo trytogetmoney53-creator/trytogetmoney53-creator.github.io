@@ -16,8 +16,12 @@ import json
 from pathlib import Path
 import re
 import sys
+from xml.etree import ElementTree
 
 FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+SIMPLIFIED_ONLY_CHARS = set(
+    "软数网发为这们来时进运动电脑语译码错误图页节库务据变环调线组盘标频夹异缓针实显录写读输链验证测试设闭开关问题处单双选项应该经过还没对与给从让将并获创删复执结构类别参总计统检报导载传权限隐私备份档"
+) - set("件表例示行查制份私限")
 CHAPTER_LINE_RE = re.compile(
     r"^\s*(?:[-*•●▪]\s*|\d+[.)、]\s*)?[\[\(]?(\d{1,2}:\d{2}(?::\d{2})?(?:\.\d{1,3})?)[\]\)]?(?:\s*[-–—|:]\s*|\s+)(.+?)\s*$"
 )
@@ -132,6 +136,44 @@ def parse_subs(text: str) -> list[dict]:
     return cues
 
 
+def parse_timedtext_xml(xml_text: str, clamp_overlaps: bool = True) -> list[dict]:
+    root = ElementTree.fromstring(xml_text.strip())
+    items: list[tuple[float, float, str]] = []
+    p_nodes = root.findall(".//p")
+    if p_nodes:
+        for node in p_nodes:
+            t_raw = node.attrib.get("t")
+            if t_raw is None:
+                continue
+            start = max(0.0, int(t_raw) / 1000.0)
+            dur = max(0.2, int(node.attrib.get("d") or 2000) / 1000.0)
+            s_nodes = node.findall("s")
+            raw = "".join((sn.text or "") for sn in s_nodes) if s_nodes else "".join(node.itertext())
+            cleaned = re.sub(r"\s+", " ", html.unescape(raw)).strip()
+            if cleaned:
+                items.append((start, start + dur, cleaned))
+    else:
+        for node in root.findall(".//text"):
+            s_raw = node.attrib.get("start")
+            if s_raw is None:
+                continue
+            start = max(0.0, float(s_raw))
+            dur = max(0.2, float(node.attrib.get("dur") or 2.0))
+            cleaned = re.sub(r"\s+", " ", html.unescape("".join(node.itertext()))).strip()
+            if cleaned:
+                items.append((start, start + dur, cleaned))
+
+    cues = []
+    for idx, (start, end, txt) in enumerate(items, start=1):
+        adj_end = end
+        if clamp_overlaps and idx < len(items):
+            nxt_start = items[idx][0]
+            if nxt_start > start + 0.15 and adj_end > nxt_start:
+                adj_end = nxt_start
+        cues.append({"index": idx, "start": round(start, 3), "end": round(max(start + 0.15, adj_end), 3), "lines": [txt]})
+    return cues
+
+
 def audit_subs(cues: list[dict]) -> tuple[list[dict], list[dict]]:
     findings, terms = [], []
     seen_terms: set[tuple[str, str]] = set()
@@ -152,6 +194,9 @@ def audit_subs(cues: list[dict]) -> tuple[list[dict], list[dict]]:
             findings.append({"severity": "LOW", "rule": "ORPHAN_LEADING_PUNCT", "location": f"#{c['index']}", "excerpt": joined[:36]})
         if PUA_RE.search(joined):
             findings.append({"severity": "HIGH", "rule": "PUA_OR_REPLACEMENT_CHAR", "location": f"#{c['index']}", "excerpt": joined[:36]})
+        simp = sorted({ch for ch in joined if ch in SIMPLIFIED_ONLY_CHARS})
+        if simp:
+            findings.append({"severity": "MEDIUM", "rule": "SIMPLIFIED_CHAR_LEAK", "location": f"#{c['index']}", "excerpt": "".join(simp[:6])})
         prev_end = max(prev_end, c["end"])
 
         for pat, kind in ((ASCII_TERM_RE, "ASCII/Acronym"), (CJK_QUOTED_RE, "Quoted"), (NUMBER_UNIT_RE, "Number/Unit")):
@@ -187,7 +232,8 @@ def main(argv: list[str] | None = None) -> int:
         summary["notes_findings"] = nr["findings"]
 
     if args.srt:
-        cues = parse_subs(args.srt.read_text(encoding="utf-8", errors="replace"))
+        raw_sub = args.srt.read_text(encoding="utf-8", errors="replace")
+        cues = parse_timedtext_xml(raw_sub) if (args.srt.suffix.lower() == ".xml" or raw_sub.lstrip().startswith("<")) else parse_subs(raw_sub)
         sf, terms = audit_subs(cues)
         srt_txt = "\n\n".join(f"{c['index']}\n{fmt_sub_ts(c['start'], False)} --> {fmt_sub_ts(c['end'], False)}\n" + "\n".join(c["lines"]) for c in cues) + "\n"
         vtt_txt = "WEBVTT\n\n" + "\n\n".join(f"{c['index']}\n{fmt_sub_ts(c['start'], True)} --> {fmt_sub_ts(c['end'], True)}\n" + "\n".join(c["lines"]) for c in cues) + "\n"

@@ -202,10 +202,10 @@
 
       <!-- Panel 1: Subtitle QA -->
       <div class="tool-box" id="panel-sub">
-        <textarea id="subInput" aria-label="Subtitle input" data-ph-zh="貼上 SRT 或 WebVTT 字幕內容，或直接上傳 .srt / .vtt 檔案、點選「載入雙語測試字幕」..." data-ph-en="Paste SRT or WebVTT subtitles, upload a .srt/.vtt file, or click 'Load Sample SRT'..." placeholder="貼上 SRT 或 WebVTT 字幕內容，或直接上傳 .srt / .vtt 檔案、點選「載入雙語測試字幕」..."></textarea>
+        <textarea id="subInput" aria-label="Subtitle input" data-ph-zh="貼上 SRT、WebVTT 或 YouTube TimedText XML (.xml) 字幕內容，或直接上傳檔案、點選「載入雙語測試字幕」..." data-ph-en="Paste SRT, WebVTT, or YouTube TimedText XML subtitles, upload a file, or click 'Load Sample SRT'..." placeholder="貼上 SRT、WebVTT 或 YouTube TimedText XML (.xml) 字幕內容，或直接上傳檔案、點選「載入雙語測試字幕」..."></textarea>
         <div class="tool-actions">
           <button class="btn btn-primary" id="runSubBtn" type="button" data-zh="執行字幕體檢" data-en="Audit Subtitles">執行字幕體檢</button>
-          <label class="btn" style="cursor:pointer;"><span data-zh="上傳 .srt / .vtt" data-en="Upload .srt/.vtt">上傳 .srt / .vtt</span><input id="subFileInput" type="file" accept=".srt,.vtt,.txt" class="hidden" /></label>
+          <label class="btn" style="cursor:pointer;"><span data-zh="上傳 .srt / .vtt / .xml" data-en="Upload .srt/.vtt/.xml">上傳 .srt / .vtt / .xml</span><input id="subFileInput" type="file" accept=".srt,.vtt,.xml,.txt" class="hidden" /></label>
           <button class="btn" id="loadSubSampleBtn" type="button" data-zh="載入雙語測試字幕" data-en="Load Sample SRT">載入雙語測試字幕</button>
           <button class="btn" id="copySubReportBtn" type="button" disabled data-zh="複製體檢報告" data-en="Copy Report">複製體檢報告</button>
           <button class="btn" id="dlSrtBtn" type="button" disabled data-zh="匯出整理後 .srt" data-en="Download .srt">匯出整理後 .srt</button>
@@ -525,7 +525,7 @@ For the first inquiry, share only a public URL or small redacted sample.</templa
     </footer>
   </div>
 
-  <script src="./qa-tools.js?v=3.7"></script>
+  <script src="./qa-tools.js?v=3.8"></script>
   <script>
     const qa = window.VesperQATools;
     let lang = "zh";

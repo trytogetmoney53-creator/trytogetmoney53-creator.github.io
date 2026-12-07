@@ -184,45 +184,137 @@
     return clean.length;
   }
 
+  const SIMPLIFIED_ONLY_CHARS = new Set(
+    "软数网发为这们来时进运动电脑语译码错误图页节库务据变环调线组盘标频夹异缓针实显录写读输链验证测试设闭开关问题处单双选项应该经过还没对与给从让将并获创删复执结构类别参总计统检报导载传权限隐私备份档"
+      .split("")
+      .filter((ch) => !"件表例示行查制份私限".includes(ch))
+  );
+
+  function decodeXmlEntities(text) {
+    return String(text ?? "")
+      .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+      .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)))
+      .replace(/&quot;/g, '"')
+      .replace(/&apos;|&#39;/g, "'")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&amp;/g, "&");
+  }
+
+  function parseTimedtextXmlCues(xmlText) {
+    const items = [];
+    const pRe = /<p\b([^>]*)>([\s\S]*?)<\/p>/gi;
+    let m;
+    while ((m = pRe.exec(xmlText)) !== null) {
+      const attrs = m[1];
+      const tMatch = attrs.match(/\bt=["'](\d+)["']/i);
+      if (!tMatch) continue;
+      const dMatch = attrs.match(/\bd=["'](\d+)["']/i);
+      const startMs = Math.max(0, Number(tMatch[1]));
+      const durMs = Math.max(200, dMatch ? Number(dMatch[1]) : 2000);
+      const inner = m[2].replace(/<[^>]+>/g, "");
+      const text = decodeXmlEntities(inner).replace(/\s+/g, " ").trim();
+      if (text) items.push({ startMs, endMs: startMs + durMs, text });
+    }
+    if (!items.length) {
+      const textRe = /<text\b([^>]*)>([\s\S]*?)<\/text>/gi;
+      while ((m = textRe.exec(xmlText)) !== null) {
+        const attrs = m[1];
+        const sMatch = attrs.match(/\bstart=["']([0-9.]+)["']/i);
+        if (!sMatch) continue;
+        const dMatch = attrs.match(/\bdur=["']([0-9.]+)["']/i);
+        const startMs = Math.max(0, Math.round(Number(sMatch[1]) * 1000));
+        const durMs = Math.max(200, Math.round((dMatch ? Number(dMatch[1]) : 2.0) * 1000));
+        const inner = m[2].replace(/<[^>]+>/g, "");
+        const text = decodeXmlEntities(inner).replace(/\s+/g, " ").trim();
+        if (text) items.push({ startMs, endMs: startMs + durMs, text });
+      }
+    }
+    return items.map((item, idx) => {
+      let endMs = item.endMs;
+      if (idx + 1 < items.length) {
+        const nextStart = items[idx + 1].startMs;
+        if (nextStart > item.startMs + 150 && endMs > nextStart) {
+          endMs = nextStart;
+        }
+      }
+      return {
+        index: idx + 1,
+        startMs: item.startMs,
+        endMs: Math.max(item.startMs + 150, endMs),
+        text: item.text,
+        textLines: item.text.split("\n"),
+      };
+    });
+  }
+
   function auditSubtitles(rawText) {
     const normalized = String(rawText ?? "").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").trim();
     if (!normalized) {
       return { cueCount: 0, errorCount: 0, warningCount: 0, maxCps: 0, findings: [], cleanSrt: "", cleanVtt: "" };
     }
-    const isVttInput = /^WEBVTT(?:\s|$)/i.test(normalized);
-    const body = isVttInput ? normalized.replace(/^WEBVTT[^\n]*\n+/, "") : normalized;
-    const blocks = body.split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
 
     const cues = [];
     const findings = [];
     let maxCps = 0;
 
-    blocks.forEach((block, idx) => {
-      const lines = block.split("\n");
-      if (/^(NOTE|STYLE|REGION)\b/i.test(lines[0])) return;
-      let timeLineIdx = lines.findIndex((l) => l.includes("-->"));
-      if (timeLineIdx === -1) {
-        findings.push({ type: "err", rule: "SUB_MISSING_TIMECODE", cue: idx + 1, msg: `區塊 #${idx + 1} 找不到時間碼行 (-->)` });
-        return;
-      }
-      const timeRaw = lines[timeLineIdx].trim();
-      const arrowParts = timeRaw.split("-->");
-      if (arrowParts.length !== 2) {
-        findings.push({ type: "err", rule: "SUB_MALFORMED_TIMECODE", cue: idx + 1, msg: `區塊 #${idx + 1} 時間碼格式異常: "${timeRaw}"` });
-        return;
-      }
-      const startStr = arrowParts[0].trim();
-      const endStr = arrowParts[1].trim().split(/\s+/)[0];
-      const startMs = parseTimestampMs(startStr);
-      const endMs = parseTimestampMs(endStr);
-      if (startMs === null || endMs === null) {
-        findings.push({ type: "err", rule: "SUB_INVALID_TIMESTAMP", cue: idx + 1, msg: `區塊 #${idx + 1} 無法解析時間戳: "${timeRaw}"` });
-        return;
-      }
-      const textLines = lines.slice(timeLineIdx + 1).map((l) => l.replace(/[ \t]+$/g, ""));
-      const text = textLines.join("\n").trim();
-      const cueNum = cues.length + 1;
+    const isXmlInput = /^<(?:timedtext|transcript|\?xml)\b/i.test(normalized)
+      && (/<p\b[^>]*\bt=/i.test(normalized) || /<text\b[^>]*\bstart=/i.test(normalized));
+    const isVttInput = !isXmlInput && /^WEBVTT(?:\s|$)/i.test(normalized);
+    const inputFormat = isXmlInput ? "timedtext_xml" : (isVttInput ? "vtt" : "srt");
 
+    const parsedEntries = [];
+    if (isXmlInput) {
+      parseTimedtextXmlCues(normalized).forEach((xc) => {
+        parsedEntries.push({
+          cueNum: xc.index,
+          startMs: xc.startMs,
+          endMs: xc.endMs,
+          startStr: formatMs(xc.startMs, ","),
+          endStr: formatMs(xc.endMs, ","),
+          textLines: xc.textLines,
+          text: xc.text,
+        });
+      });
+    } else {
+      const body = isVttInput ? normalized.replace(/^WEBVTT[^\n]*\n+/, "") : normalized;
+      const blocks = body.split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
+      blocks.forEach((block, idx) => {
+        const lines = block.split("\n");
+        if (/^(NOTE|STYLE|REGION)\b/i.test(lines[0])) return;
+        const timeLineIdx = lines.findIndex((l) => l.includes("-->"));
+        if (timeLineIdx === -1) {
+          findings.push({ type: "err", rule: "SUB_MISSING_TIMECODE", cue: idx + 1, msg: `區塊 #${idx + 1} 找不到時間碼行 (-->)` });
+          return;
+        }
+        const timeRaw = lines[timeLineIdx].trim();
+        const arrowParts = timeRaw.split("-->");
+        if (arrowParts.length !== 2) {
+          findings.push({ type: "err", rule: "SUB_MALFORMED_TIMECODE", cue: idx + 1, msg: `區塊 #${idx + 1} 時間碼格式異常: "${timeRaw}"` });
+          return;
+        }
+        const startStr = arrowParts[0].trim();
+        const endStr = arrowParts[1].trim().split(/\s+/)[0];
+        const startMs = parseTimestampMs(startStr);
+        const endMs = parseTimestampMs(endStr);
+        if (startMs === null || endMs === null) {
+          findings.push({ type: "err", rule: "SUB_INVALID_TIMESTAMP", cue: idx + 1, msg: `區塊 #${idx + 1} 無法解析時間戳: "${timeRaw}"` });
+          return;
+        }
+        const textLines = lines.slice(timeLineIdx + 1).map((l) => l.replace(/[ \t]+$/g, ""));
+        parsedEntries.push({
+          cueNum: parsedEntries.length + 1,
+          startMs,
+          endMs,
+          startStr,
+          endStr,
+          textLines,
+          text: textLines.join("\n").trim(),
+        });
+      });
+    }
+
+    parsedEntries.forEach(({ cueNum, startMs, endMs, startStr, endStr, textLines, text }) => {
       if (endMs <= startMs) {
         findings.push({ type: "err", rule: "SUB_NON_POSITIVE_DURATION", cue: cueNum, msg: `Cue #${cueNum}: 結束時間 (${endStr}) 早於或等於開始時間 (${startStr})` });
       } else {
@@ -267,6 +359,15 @@
       if (/[\uE000-\uF8FF]/.test(text)) {
         findings.push({ type: "err", rule: "SUB_PUA_GARBLED", cue: cueNum, msg: `Cue #${cueNum}: 偵測到造字區／亂碼字元` });
       }
+      const simpHits = [...new Set([...text].filter((ch) => SIMPLIFIED_ONLY_CHARS.has(ch)))];
+      if (simpHits.length) {
+        findings.push({
+          type: "warn",
+          rule: "SUB_SIMPLIFIED_LEAK",
+          cue: cueNum,
+          msg: `Cue #${cueNum}: 偵測到簡體字元（${simpHits.slice(0, 5).join("、")}），台灣繁中字幕建議統一轉繁並校對慣用語`,
+        });
+      }
 
       cues.push({ index: cueNum, startMs, endMs, text });
     });
@@ -294,6 +395,7 @@
     const errorCount = findings.filter((f) => f.type === "err").length;
     const warningCount = findings.filter((f) => f.type === "warn").length;
     return {
+      inputFormat,
       cueCount: cues.length,
       errorCount,
       warningCount,
@@ -723,12 +825,6 @@
     html: "HTML", css: "CSS", http: "HTTP", https: "HTTPS",
     sql: "SQL", api: "API",
   };
-
-  const SIMPLIFIED_ONLY_CHARS = new Set(
-    "软数网发为这们来时进运动电脑语译码错误图页节库务据变环调线组盘标频夹异缓针实显录写读输链验证测试设闭开关问题处单双选项应该经过还没对与给从让将并获创删复执结构类别参总计统检报导载传权限隐私备份档"
-      .split("")
-      .filter((ch) => !"件表例示行查制份私限".includes(ch))
-  );
 
   function normEntityKey(kind, num) {
     const map = { Figure: "圖", Table: "表", Listing: "程式" };
